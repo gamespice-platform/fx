@@ -18,5 +18,6 @@ extends RefCounted
 # 10: GSFxPoolConfig, GSFxLightBudget, GSFxLightPool and GSFxMeshPool: pooled impact nodes and a dynamic-light cap.
 # 11: GSFxManager.surface_at() and spawn_on_surface(): the surface query decals use, public, and impact effects that follow a moving body.
 # 12: GSFxBlood.splat_burst(): a fan of blood rays for a thrown limb or gib.
-const LEVEL := 12
+# 13: GSFxDef.pooled, GSFxConfig.pool_per_scene, GSFxManager.clear_pool() and pooled_count(): scene pooling for fire-and-forget effects.
+const LEVEL := 13
 const OLDEST := 1
