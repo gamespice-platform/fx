@@ -1,4 +1,4 @@
-[![FX - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/48-gs-fx)
+[![FX - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/fx/main/docs/banner.png)](https://moddingcommunity.com/a/48-gs-fx)
 
 Visual effects for Godot 4 games: muzzle flashes, decals and blood, camera shake, screen flashes, snow and rain, beacons and break effects. You describe effects as data, and gs-fx spawns them, reuses them, and drops them when the frame gets too busy. It is one addon of TMC's open source [**GameSpice**](https://gamespice.net) collection (MIT licence) and depends only on [GameSpice Core](https://github.com/gamespice-platform/core).
 
