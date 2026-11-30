@@ -41,6 +41,11 @@ extends GSConfig
 ## How many spawned effects may exist at once, across every id.
 @export_range(1, 4096, 1) var max_instances: int = 256
 
+## Most retired instances kept per scene for reuse by a [member GSFxDef.pooled] effect
+## (`GS_FX_POOL_PER_SCENE`, `--fx-pool-per-scene`). 0 frees every retired effect and instances
+## each spawn afresh, the old behaviour.
+@export_range(0, 4096, 1) var pool_per_scene: int = 16
+
 ## Falling weather: 0 off, 1 low (a third of the flakes), 2 high. Read by [GSFxWeather].
 @export_range(0, 2, 1) var weather_quality: int = 2
 

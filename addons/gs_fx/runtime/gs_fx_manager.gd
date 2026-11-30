@@ -82,6 +82,12 @@ var _this_frame: Array[Dictionary] = []
 var _flash_times: Array[int] = []
 var _flash_decay_ms := 250
 var _scene_cache: Dictionary = {}
+## Retired instances of [member GSFxDef.pooled] effects, out of the tree and ready for
+## [method _instance], beside the scene path each came from (parallel arrays, newest last).
+var _pool_nodes: Array[Node] = []
+var _pool_scenes := PackedStringArray()
+## Per scene path: whether its instances may be pooled (no script anywhere in them).
+var _poolable: Dictionary[String, bool] = {}
 
 
 func _init() -> void:
@@ -187,6 +193,7 @@ func spawn(id: StringName, at: Transform3D, scale_hint: float = 1.0) -> Node:
 		"decal": def.kind == GSFxDef.Kind.DECAL,
 		"cost": def.cost,
 		"priority": def.priority,
+		"scene": def.scene_path if def.pooled else "",
 	}
 	_this_frame.append(entry)
 	if def.kind == GSFxDef.Kind.DECAL:
@@ -385,10 +392,96 @@ func _instance(def: GSFxDef, at: Transform3D = Transform3D.IDENTITY) -> Node:
 		if packed == null:
 			return null
 		_scene_cache[def.scene_path] = packed
-	var node := packed.instantiate()
+	var node := _take_pooled(def) if def.pooled else null
+	var reused := node != null
+	if not reused:
+		node = packed.instantiate()
 	_place(node, at)
 	_world.add_child(node)
+	if reused:
+		_rewind(node)
 	return node
+
+
+func _take_pooled(def: GSFxDef) -> Node:
+	for i in range(_pool_nodes.size() - 1, -1, -1):
+		if _pool_scenes[i] != def.scene_path:
+			continue
+		# Variant: a caller may have freed a kept node, and a freed one in a typed Node
+		# variable is an error.
+		var held: Variant = _pool_nodes[i]
+		_pool_nodes.remove_at(i)
+		_pool_scenes.remove_at(i)
+		if is_instance_valid(held):
+			return held as Node
+	return null
+
+
+## Keeps [param node] for the next spawn of [param scene] when the pool has room and the
+## manager still owns it outright. False: the caller frees it.
+func _keep(node: Node, scene: String) -> bool:
+	var cap := config.pool_per_scene
+	if cap <= 0 or scene.is_empty() or node.is_queued_for_deletion() or node.get_parent() != _world:
+		return false
+	if not _poolable.has(scene):
+		_poolable[scene] = not _has_script(node)
+	if not _poolable[scene] or _pool_scenes.count(scene) >= cap:
+		return false
+	_world.remove_child(node)
+	_pool_nodes.append(node)
+	_pool_scenes.append(scene)
+	return true
+
+
+static func _has_script(node: Node) -> bool:
+	if node.get_script() != null:
+		return true
+	for i in node.get_child_count():
+		if _has_script(node.get_child(i)):
+			return true
+	return false
+
+
+## Starts a reused instance over: particles from their first burst, autoplay animations and
+## sounds from the top, as a fresh instance does on entering the tree.
+static func _rewind(node: Node) -> void:
+	if node is GPUParticles3D:
+		(node as GPUParticles3D).restart()
+	elif node is CPUParticles3D:
+		(node as CPUParticles3D).restart()
+	elif node is GPUParticles2D:
+		(node as GPUParticles2D).restart()
+	elif node is CPUParticles2D:
+		(node as CPUParticles2D).restart()
+	elif node is AnimationPlayer:
+		var player := node as AnimationPlayer
+		if not player.autoplay.is_empty():
+			player.stop()
+			player.play(player.autoplay)
+	elif node is AudioStreamPlayer3D:
+		var sound3 := node as AudioStreamPlayer3D
+		if sound3.autoplay:
+			sound3.play()
+	elif node is AudioStreamPlayer2D:
+		var sound2 := node as AudioStreamPlayer2D
+		if sound2.autoplay:
+			sound2.play()
+	for i in node.get_child_count():
+		_rewind(node.get_child(i))
+
+
+## Frees every kept instance. [method clear] calls it, so a map change starts empty.
+func clear_pool() -> void:
+	for i in _pool_nodes.size():
+		var held: Variant = _pool_nodes[i]
+		if is_instance_valid(held):
+			(held as Node).queue_free()
+	_pool_nodes.clear()
+	_pool_scenes.clear()
+
+
+func pooled_count() -> int:
+	return _pool_nodes.size()
 
 
 ## Frees this frame's budget for [param def] by retiring effects of lower priority that
@@ -429,7 +522,7 @@ func _retire(index: int) -> void:
 	_concurrent[id] = maxi(0, int(_concurrent.get(id, 1)) - 1)
 	_decals.erase(entry)
 	var node: Variant = entry["node"]
-	if is_instance_valid(node):
+	if is_instance_valid(node) and not _keep(node as Node, String(entry["scene"])):
 		(node as Node).queue_free()
 
 
@@ -501,6 +594,7 @@ func clear() -> void:
 	_live.clear()
 	_decals.clear()
 	_concurrent.clear()
+	clear_pool()
 	shake.reset()
 	flash_colour.a = 0.0
 

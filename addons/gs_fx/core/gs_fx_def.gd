@@ -75,6 +75,11 @@ enum Kind {
 
 @export var tags: Array[StringName] = []
 
+## Kept on retiring and reused by the next spawn of its scene ([member GSFxConfig.pool_per_scene]).
+## Fire-and-forget effects only: no caller may hold the node past its lifetime. Never kept:
+## a scene with a script, or an instance reparented away (a decal on a prop).
+@export var pooled: bool = false
+
 @export_group("Shake")
 
 ## Trauma added, 0..1. Squared before it is applied; see [GSFxShake].

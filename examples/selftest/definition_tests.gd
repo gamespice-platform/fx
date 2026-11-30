@@ -263,6 +263,69 @@ func _test_decal_ring() -> void:
 	m.queue_free()
 
 
+func _test_pool() -> void:
+	_section("A pooled effect is kept on retiring and handed back, never one a caller still owns")
+
+	var cfg := GSFxConfig.new()
+	cfg.frame_budget = 0
+	var m := _manager(cfg)
+	var d := _def(&"burst")
+	d.scene_path = "res://fixtures/burst.tscn"
+	d.lifetime_ms = 1
+	d.pooled = true
+	m.catalogue.add(d)
+
+	var first := m.spawn(&"burst", Transform3D.IDENTITY)
+	OS.delay_msec(5)
+	m.advance(0.016)
+	_check(m.live_count() == 0 and m.pooled_count() == 1, "a retired pooled effect is kept")
+	_check(is_instance_valid(first) and not first.is_inside_tree(), "out of the tree, not freed")
+	var moved := Transform3D(Basis.IDENTITY, Vector3(3, 0, 0))
+	var second := m.spawn(&"burst", moved)
+	_check(second == first and m.pooled_count() == 0, "and the next spawn of that scene reuses it")
+	_check(second.is_inside_tree() and (second as Node3D).global_position.is_equal_approx(moved.origin), "back in the world at the new place")
+	_check((second.get_node(^"Sparks") as CPUParticles3D).emitting, "with its particles restarted")
+
+	var spark := m.spawn(&"spark", Transform3D.IDENTITY)
+	m.clear()
+	_check(spark.is_queued_for_deletion(), "an effect that did not opt in is freed as before")
+	_check(second.is_queued_for_deletion() and m.pooled_count() == 0, "and clear (a map change) frees the pool too")
+
+	var parked := Node3D.new()
+	add_child(parked)
+	var third := m.spawn(&"burst", Transform3D.IDENTITY)
+	third.reparent(parked)
+	m.clear()
+	_check(third.is_queued_for_deletion() and m.pooled_count() == 0, "one reparented away (a decal on a prop) is freed, not kept")
+
+	m.config.pool_per_scene = 0
+	var fourth := m.spawn(&"burst", Transform3D.IDENTITY)
+	m.clear()
+	_check(fourth.is_queued_for_deletion() and m.pooled_count() == 0, "pool_per_scene 0 is the old behaviour: freed")
+
+	var scripted := GSFxManager.new()
+	scripted.register_as_service = false
+	scripted.config = GSFxConfig.new()
+	scripted.config.frame_budget = 0
+	scripted.catalogue = GSFxCatalogue.new()
+	var sd := _def(&"blob")
+	sd.pooled = true
+	scripted.catalogue.add(sd)
+	add_child(scripted)
+	scripted.setup()
+	var code := GDScript.new()
+	code.source_code = "extends Node3D\n"
+	code.reload()
+	var with_script := scripted.spawn(&"blob", Transform3D.IDENTITY)
+	with_script.set_script(code)
+	scripted.clear()
+	_check(with_script.is_queued_for_deletion() and scripted.pooled_count() == 0, "a scene with a script is never kept")
+
+	scripted.queue_free()
+	parked.queue_free()
+	m.queue_free()
+
+
 func _test_shake() -> void:
 	_section("Shake is a value, and has to be able to be off")
 

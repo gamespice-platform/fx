@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[node name="Burst" type="Node3D"]
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+emitting = false
+amount = 4
+one_shot = true
+explosiveness = 1.0
