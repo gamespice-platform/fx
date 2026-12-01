@@ -200,6 +200,11 @@ func _add_one() -> void:
 		var lamp := node.get_node_or_null("Light") as Light3D
 		if lamp is OmniLight3D:
 			(lamp as OmniLight3D).omni_range = config.light_range
+	_tint(node)
+	var grow := config.first_person_scale if first_person else config.world_scale
+	if grow != 1.0:
+		# The art's particles use local coordinates, so the instance's scale sizes the whole flash.
+		node.scale = Vector3.ONE * grow
 	node.visible = false
 	add_child(node)
 	# The art runs 0.2 s; the sped copy lasts the config's lifetime, particles and light with it.
@@ -207,6 +212,36 @@ func _add_one() -> void:
 	_pool.append(node)
 	_until.append(0)
 	_built = _pool.size() >= pool_target()
+
+
+const _PRIMARY: StringName = &"primary_color"
+const _SECONDARY: StringName = &"secondary_color"
+## The flames' and the glow's emission uniforms.
+const _EMISSION: Array[StringName] = [&"emission_strength", &"emission_amount"]
+
+
+## Writes the flash's colours onto its own materials. The art's root sets them while the scene instances, before its particle
+## children exist, so they never reached the materials, which kept the colours of the .tres they share: variant 1's flames are
+## pink and teal, read as a pink star on a gun (zz_m4 judge). The controller duplicates the materials on the first write.
+func _tint(node: Node3D) -> void:
+	var core: Color = config.flash_color if config.flash_color.a > 0.0 else node.get(_PRIMARY)
+	var edge: Color = config.flash_edge_color if config.flash_edge_color.a > 0.0 else node.get(_SECONDARY)
+	node.set(_PRIMARY, core)
+	node.set(_SECONDARY, edge)
+	if config.emission_scale == 1.0:
+		return
+	for child in node.get_children():
+		var shown := child as GeometryInstance3D
+		var mat := shown.material_override as ShaderMaterial if shown != null else null
+		if mat == null:
+			continue
+		# Every flash material sets its emission uniform; one it leaves unset belongs to the other shader.
+		for key: StringName in _EMISSION:
+			var was: Variant = mat.get_shader_parameter(key)
+			if was == null:
+				continue
+			var base := float(was)
+			mat.set_shader_parameter(key, base * config.emission_scale)
 
 
 ## Finishes the pool at once (a shot before the frames did); false when nothing can draw.

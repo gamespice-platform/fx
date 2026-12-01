@@ -16,6 +16,21 @@ extends GSConfig
 ## Flash light range in metres; 0 keeps the art's own.
 @export_range(0.0, 20.0, 0.1) var light_range: float = 0.0
 
+## The flash's hot core colour; alpha 0 keeps the scene's own. Either way it is written onto the flash's materials, because the art's scene sets its colours while instancing, before its particles exist, and variant 1's shared materials are pink and teal.
+@export var flash_color: Color = Color(0, 0, 0, 0)
+
+## The flash's outer (edge) colour; alpha 0 keeps the scene's own.
+@export var flash_edge_color: Color = Color(0, 0, 0, 0)
+
+## Multiplies the art's emission (2 on the flames, 4 on the glow): under 1 keeps a flash near the camera from blooming into a white cloud.
+@export_range(0.0, 4.0, 0.05) var emission_scale: float = 1.0
+
+## Size of a flash on someone else's gun (a bot's, another player's, a dropped prop's) against the art's own; the art is authored about a metre and a half long.
+@export_range(0.05, 4.0, 0.05) var world_scale: float = 1.0
+
+## Size of a flash on the first-person gun against the art's own.
+@export_range(0.05, 4.0, 0.05) var first_person_scale: float = 1.0
+
 ## Fade a first-person flash out within this many metres of the camera, so a mesh never fills the view.
 @export_range(0.0, 3.0, 0.05) var first_person_fade: float = 0.6
 

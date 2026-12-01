@@ -523,6 +523,55 @@ func _noise_holders(dir: String, out: Array[String]) -> void:
 				out.append(f)
 
 
+## The art's root sets its colours while instancing, before its particles exist, so variant 1 drew its shared .tres colours
+## (pink and teal) instead of its own orange: the zz_m4 judge's "pink star". The flash writes them after building.
+func _test_muzzle_flash_colours_and_scale() -> void:
+	_section("muzzle flash colours reach the materials; config colour, emission and size")
+	GSMuzzleFlash.force_available = true
+	var own := GSMuzzleFlash.new()
+	own.size = GSMuzzleFlash.Size.MEDIUM
+	own.variant = 1
+	add_child(own)
+	own.fire()
+	var vfx := _first_vfx(own)
+	var mat := _first_mat(vfx) if vfx != null else null
+	_check(mat != null and mat.get_shader_parameter("primary_color") == vfx.get("primary_color"),
+		"variant 1's flames carry the scene's own core colour, not the shared material's pink")
+	_check(vfx != null and vfx.scale.is_equal_approx(Vector3.ONE), "the default config keeps the art's size")
+	var cfg := GSMuzzleFlashConfig.new()
+	cfg.flash_color = Color(1.0, 0.8, 0.4)
+	cfg.flash_edge_color = Color(1.0, 0.4, 0.1)
+	cfg.emission_scale = 0.5
+	cfg.world_scale = 0.3
+	cfg.first_person_scale = 0.6
+	var world := GSMuzzleFlash.new()
+	world.size = GSMuzzleFlash.Size.MEDIUM
+	world.variant = 1
+	world.config = cfg
+	var fp := GSMuzzleFlash.new()
+	fp.size = GSMuzzleFlash.Size.MEDIUM
+	fp.variant = 1
+	fp.first_person = true
+	fp.config = cfg
+	add_child(world)
+	add_child(fp)
+	world.fire()
+	fp.fire()
+	var wv := _first_vfx(world)
+	var wm := _first_mat(wv) if wv != null else null
+	_check(wm != null and wm.get_shader_parameter("primary_color") == cfg.flash_color
+		and wm.get_shader_parameter("secondary_color") == cfg.flash_edge_color, "the config's colours reach the flames")
+	_check(wm != null and is_equal_approx(float(wm.get_shader_parameter("emission_strength")), 1.0),
+		"emission_scale halves the flames' emission (2 to 1)")
+	_check(wv != null and wv.scale.is_equal_approx(Vector3.ONE * 0.3), "a world flash is drawn at world_scale")
+	var fv := _first_vfx(fp)
+	_check(fv != null and fv.scale.is_equal_approx(Vector3.ONE * 0.6), "a first-person flash is drawn at first_person_scale")
+	own.queue_free()
+	world.queue_free()
+	fp.queue_free()
+	GSMuzzleFlash.force_available = false
+
+
 func _first_vfx(flash: Node) -> Node3D:
 	for n in flash.get_children():
 		if n is Node3D and n.has_method("_own_materials"):
