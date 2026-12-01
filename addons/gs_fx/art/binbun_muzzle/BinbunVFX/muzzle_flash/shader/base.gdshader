@@ -38,6 +38,9 @@ uniform bool proximity_fade = false;
 uniform float proximity_fade_distance : hint_range(0.0, 4096.0, 0.01) = 1.0;
 uniform float edge_cutoff_distance : hint_range(0.0, 0.5, 0.01) = 0.0534;
 uniform int alpha_mode : hint_range(0, 2, 1) = 0;
+uniform float camera_fade_near : hint_range(0.0, 10.0, 0.01) = 0.0;
+uniform float camera_fade_distance : hint_range(0.0, 10.0, 0.01) = 0.0;
+uniform float opacity : hint_range(0.0, 1.0, 0.01) = 1.0;
 const vec3 ign = vec3(0.06711056f, 0.00583715f, 52.9829189f);
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
@@ -94,6 +97,11 @@ void fragment() {
 		alpha *= clamp(1.0 - smoothstep(proximity_view_pos.z + proximity_fade_distance, proximity_view_pos.z, VERTEX.z), 0.0, 1.0);
 	}
 
+	// Camera Fade (GameSpice): fades the flash out by its distance from the camera, so a first-person flash never fills the view.
+	if(camera_fade_distance > 0.0){
+		alpha *= smoothstep(camera_fade_near, camera_fade_near + camera_fade_distance, -VERTEX.z);
+	}
+	alpha *= opacity;
 	if(alpha_mode == 0){
 		ALPHA = alpha;
 	} else if (alpha_mode == 1) {

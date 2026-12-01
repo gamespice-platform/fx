@@ -23,5 +23,6 @@ extends RefCounted
 # 15: GSFxConfig.decal_pool, decal_pool_max_idle and decal_prefill, GSFxDecalPool, GSFxManager.prefill(), decal_pool_idle() and decals_reused: pooled decals reset to the scene's own state.
 # 16: GSMuzzleFlashConfig.light_color and light_range: a game sets a muzzle flash's light colour and reach.
 # 17: GSMuzzleFlashConfig.flash_color, flash_edge_color, emission_scale, world_scale and first_person_scale; a flash's own colours now reach its materials.
-const LEVEL := 17
+# 18: GSMuzzleFlash.set_aimed() and aimed_alpha(), GSMuzzleFlashConfig.aimed_opacity and first_person_fade_near; first_person_fade now fades by distance from the camera (it drove a soft-particle fade that never did).
+const LEVEL := 18
 const OLDEST := 1

@@ -82,6 +82,23 @@ class_name GSMuzzleVfxController
 		proximity_fade_distance = value
 		_set_shader_params("proximity_fade_distance", proximity_fade_distance)
 
+@export_group("Camera Fade")
+## GameSpice: metres from the camera where the flash starts to show; it is fully shown [member camera_fade_distance] metres further. Unlike proximity fade (a soft-particle fade against what is behind), this fades by distance from the camera.
+@export var camera_fade_near : float = 0.0:
+	set(value):
+		camera_fade_near = value
+		_set_shader_params("camera_fade_near", camera_fade_near)
+## GameSpice: 0 turns the camera fade off.
+@export var camera_fade_distance : float = 0.0:
+	set(value):
+		camera_fade_distance = value
+		_set_shader_params("camera_fade_distance", camera_fade_distance)
+## GameSpice: multiplies the whole flash's alpha.
+@export var opacity : float = 1.0:
+	set(value):
+		opacity = value
+		_set_shader_params("opacity", opacity)
+
 
 @export_group("LODs")
 enum Alpha_Mode {

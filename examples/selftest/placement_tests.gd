@@ -471,7 +471,8 @@ func _test_muzzle_flash_materials_not_shared() -> void:
 	var mb := _first_mat(nb)
 	_check(ma != null and mb != null and ma != mb, "the two instances hold different material objects")
 	if ma != null and mb != null:
-		_check(ma.get_shader_parameter("proximity_fade") == true and mb.get_shader_parameter("proximity_fade") == false,
+		_check(float(_or_zero(ma.get_shader_parameter("camera_fade_distance"))) > 0.0
+			and float(_or_zero(mb.get_shader_parameter("camera_fade_distance"))) == 0.0,
 			"the first-person fade is on for one and off for the other")
 		var before := _first_mat(na)
 		na.set("primary_color", Color.RED)
@@ -570,6 +571,64 @@ func _test_muzzle_flash_colours_and_scale() -> void:
 	world.queue_free()
 	fp.queue_free()
 	GSMuzzleFlash.force_available = false
+
+
+## The art's proximity fade compares against the depth behind the flash, so a first-person flash never faded near the camera
+## and an aimed one flooded the optic's lens (zz_m4 judge). The flash fades by camera distance and dims while aimed.
+func _test_muzzle_flash_camera_fade_and_aimed() -> void:
+	_section("muzzle flash: camera-distance fade and aimed opacity")
+	GSMuzzleFlash.force_available = true
+	var art := "res://addons/gs_fx/art/binbun_muzzle/BinbunVFX/muzzle_flash/shader/"
+	var both := true
+	for f in ["base.gdshader", "glow.gdshader"]:
+		var code := FileAccess.get_file_as_string(art + f)
+		both = both and code.contains("uniform float camera_fade_distance") and code.contains("uniform float opacity")
+	_check(both, "both flash shaders take camera_fade_near/distance and opacity")
+	var cfg := GSMuzzleFlashConfig.new()
+	var fp := GSMuzzleFlash.new()
+	fp.size = GSMuzzleFlash.Size.MEDIUM
+	fp.first_person = true
+	fp.config = cfg
+	fp.set_aimed(true)
+	var world := GSMuzzleFlash.new()
+	world.size = GSMuzzleFlash.Size.MEDIUM
+	world.config = cfg
+	add_child(fp)
+	add_child(world)
+	fp.fire()
+	world.fire()
+	var fm := _first_mat(_first_vfx(fp))
+	_check(fm != null and is_equal_approx(float(fm.get_shader_parameter("camera_fade_distance")), cfg.first_person_fade)
+		and is_equal_approx(float(fm.get_shader_parameter("camera_fade_near")), cfg.first_person_fade_near)
+		and fm.get_shader_parameter("proximity_fade") == true, "a first-person flash fades by camera distance as well as soft-particle")
+	var wm := _first_mat(_first_vfx(world))
+	_check(wm != null and float(_or_zero(wm.get_shader_parameter("camera_fade_distance"))) == 0.0,
+		"a flash on someone else's gun has no camera fade")
+	_check(_all_opacity(fp, cfg.aimed_opacity), "a flash aimed before it was built draws its first shot at aimed_opacity")
+	fp.set_aimed(false)
+	_check(_all_opacity(fp, 1.0) and fp.aimed_alpha() == 1.0, "back at the hip every material is whole again")
+	fp.set_aimed(true)
+	_check(_all_opacity(fp, cfg.aimed_opacity) and is_equal_approx(fp.aimed_alpha(), cfg.aimed_opacity),
+		"aiming again dims every material of every pooled flash")
+	fp.queue_free()
+	world.queue_free()
+	GSMuzzleFlash.force_available = false
+
+
+func _or_zero(v: Variant) -> Variant:
+	return 0.0 if v == null else v
+
+
+## Whether every flash material in [param flash]'s pool draws at [param alpha].
+func _all_opacity(flash: Node, alpha: float) -> bool:
+	var seen := 0
+	for vfx in flash.get_children():
+		for c in vfx.get_children():
+			if (c is GPUParticles3D or c is MeshInstance3D) and c.material_override is ShaderMaterial:
+				seen += 1
+				if not is_equal_approx(float(_or_zero(c.material_override.get_shader_parameter("opacity"))), alpha):
+					return false
+	return seen > 0
 
 
 func _first_vfx(flash: Node) -> Node3D:

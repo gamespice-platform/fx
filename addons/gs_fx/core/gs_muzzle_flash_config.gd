@@ -31,8 +31,17 @@ extends GSConfig
 ## Size of a flash on the first-person gun against the art's own.
 @export_range(0.05, 4.0, 0.05) var first_person_scale: float = 1.0
 
-## Fade a first-person flash out within this many metres of the camera, so a mesh never fills the view.
+## A first-person flash fades in over this many metres past [member first_person_fade_near], by its distance from the camera, so a
+## mesh never fills the view; 0 turns the fade off. (Before API 18 this drove the art's proximity fade, a soft-particle fade
+## against the depth behind the flash, which never faded a flash by its distance from the camera.)
 @export_range(0.0, 3.0, 0.05) var first_person_fade: float = 0.6
+
+## Metres from the camera inside which a first-person flash draws nothing.
+@export_range(0.0, 2.0, 0.01) var first_person_fade_near: float = 0.1
+
+## A first-person flash's opacity while aiming down sights (see [method GSMuzzleFlash.set_aimed]): a full flash in front of an
+## optic floods its lens (zz_m4 judge). 1 keeps it whole.
+@export_range(0.0, 1.0, 0.05) var aimed_opacity: float = 0.45
 
 ## Seconds a flash shows, however long the art runs: a muzzle flash is a frame or three, and the art's own 0.2 s read as stuck on automatic fire.
 @export_range(0.02, 0.2, 0.005) var lifetime: float = 0.05

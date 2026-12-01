@@ -50,6 +50,7 @@ var _until: Array[int] = []
 var _next := 0
 ## Shots skipped for distance, for a suite.
 var culled := 0
+var _aimed := false
 var _built := false
 var _scene_ready := false
 var _chosen: PackedScene = null
@@ -104,6 +105,22 @@ func _camera_distance() -> float:
 ## Instances this flash keeps: the full pool on the first-person gun, [member GSMuzzleFlashConfig.world_pool] elsewhere.
 func pool_target() -> int:
 	return POOL if first_person else clampi(config.world_pool if config != null else 1, 1, POOL)
+
+
+## Sets the flash to its aimed-down-sights form (opacity [member GSMuzzleFlashConfig.aimed_opacity]) or back. Call it before
+## [method fire]; it writes the materials only when the state changes.
+func set_aimed(aimed: bool) -> void:
+	if aimed == _aimed:
+		return
+	_aimed = aimed
+	var alpha := aimed_alpha()
+	for node in _pool:
+		node.set("opacity", alpha)  # perf-lint: allow dynamic_call on an aim change only, the art is an untyped scene
+
+
+## The opacity the flash draws with now: [member GSMuzzleFlashConfig.aimed_opacity] while aimed, else 1.
+func aimed_alpha() -> float:
+	return config.aimed_opacity if _aimed and config != null else 1.0
 
 
 ## Hides every flash at once: a weapon switch, death, a reparent.
@@ -187,10 +204,16 @@ func _add_one() -> void:
 	node.set("autoplay", false)
 	node.set("one_shot", true)
 	node.set("alpha_mode", mode)
+	# The art's proximity fade is a soft-particle fade against the depth behind the flash: it softens where the flash meets
+	# the gun, but never fades a flash by its distance from the camera, so the camera fade does that.
 	var fade := first_person and config.first_person_fade > 0.0
 	node.set("proximity_fade", fade)
 	if fade:
 		node.set("proximity_fade_distance", config.first_person_fade)
+		node.set("camera_fade_near", config.first_person_fade_near)  # perf-lint: allow dynamic_call once per pooled node
+		node.set("camera_fade_distance", config.first_person_fade)  # perf-lint: allow dynamic_call once per pooled node
+	if _aimed and config.aimed_opacity != 1.0:
+		node.set("opacity", config.aimed_opacity)  # perf-lint: allow dynamic_call once per pooled node
 	node.set("light_enable", light and config.quality >= 2 and config.light_scale > 0.0)
 	node.set("light_energy"
 , float(node.get("light_energy")) * config.light_scale)
