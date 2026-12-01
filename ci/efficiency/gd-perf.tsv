@@ -10,7 +10,6 @@ addons/gs_fx/runtime/gs_fx_break.gd::_stream::alloc	1
 addons/gs_fx/runtime/gs_fx_break.gd::_stream::string_build	1
 addons/gs_fx/runtime/gs_fx_break.gd::burst::alloc	1
 addons/gs_fx/runtime/gs_fx_break.gd::burst::singleton_lookup	1
-addons/gs_fx/runtime/gs_fx_break.gd::burst::string_build	1
 addons/gs_fx/runtime/gs_fx_break.gd::canonical::alloc	2
 addons/gs_fx/runtime/gs_fx_break.gd::describe::untyped_array	1
 addons/gs_fx/runtime/gs_fx_break.gd::follow::dynamic_call	1

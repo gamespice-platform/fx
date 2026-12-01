@@ -116,7 +116,8 @@ func burst(material: String, at: Vector3, normal: Vector3 = Vector3.UP, size: fl
 	lifetime = maxf(lifetime, heard)
 	_live.append(root)
 	spawned += 1
-	get_tree().create_timer(maxf(lifetime, 0.1) + 0.3).timeout.connect(_end.bind(root, root.serial))
+	var serial := root.serial
+	get_tree().create_timer(maxf(lifetime, 0.1) + 0.3).timeout.connect(func() -> void: _end(root, serial))
 	GSLog.trace(CHANNEL, "break", {"material": String(kind), "particles": count})
 	return root
 
@@ -128,11 +129,10 @@ func idle_count() -> int:
 
 ## Ends every live burst now (a map change, a test): parked for reuse, or freed with pooling off.
 func park_all() -> void:
-	var live := _live.duplicate()
-	for n: Node3D in live:
+	while not _live.is_empty():
+		var n: Variant = _live.pop_back()
 		if is_instance_valid(n):
 			_end(n as _Burst, (n as _Burst).serial)
-	_live.clear()
 
 
 ## Frees the parked bursts; the next ones are built again.
@@ -150,7 +150,7 @@ func _take(kind: StringName) -> _Burst:
 		if is_instance_valid(reused):
 			return reused
 	var root := _Burst.new()
-	root.name = "Break_%s" % kind
+	root.name = "Break_%s" % kind  # perf-lint: allow string_build cold path: only when a new root is built
 	add_child(root)
 	built += 1
 	return root
