@@ -10,6 +10,12 @@ extends GSConfig
 ## Light energy multiplier; 0 drops the flash light on every tier.
 @export_range(0.0, 2.0, 0.05) var light_scale: float = 1.0
 
+## Flash light colour; alpha 0 keeps the art's own (some variants are pink-white, which reads as a pink pool on a gun).
+@export var light_color: Color = Color(0, 0, 0, 0)
+
+## Flash light range in metres; 0 keeps the art's own.
+@export_range(0.0, 20.0, 0.1) var light_range: float = 0.0
+
 ## Fade a first-person flash out within this many metres of the camera, so a mesh never fills the view.
 @export_range(0.0, 3.0, 0.05) var first_person_fade: float = 0.6
 

@@ -194,6 +194,12 @@ func _add_one() -> void:
 	node.set("light_enable", light and config.quality >= 2 and config.light_scale > 0.0)
 	node.set("light_energy"
 , float(node.get("light_energy")) * config.light_scale)
+	if config.light_color.a > 0.0:
+		node.set("light_color", config.light_color)
+	if config.light_range > 0.0:
+		var lamp := node.get_node_or_null("Light") as Light3D
+		if lamp is OmniLight3D:
+			(lamp as OmniLight3D).omni_range = config.light_range
 	node.visible = false
 	add_child(node)
 	# The art runs 0.2 s; the sped copy lasts the config's lifetime, particles and light with it.

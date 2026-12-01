@@ -21,5 +21,6 @@ extends RefCounted
 # 13: GSFxDef.pooled, GSFxConfig.pool_per_scene, GSFxManager.clear_pool() and pooled_count(): scene pooling for fire-and-forget effects.
 # 14: GSFxBreakConfig.pool and pool_max_idle, GSFxBreak.built, idle_count(), park_all() and clear_pool(): pooled break bursts.
 # 15: GSFxConfig.decal_pool, decal_pool_max_idle and decal_prefill, GSFxDecalPool, GSFxManager.prefill(), decal_pool_idle() and decals_reused: pooled decals reset to the scene's own state.
-const LEVEL := 15
+# 16: GSMuzzleFlashConfig.light_color and light_range: a game sets a muzzle flash's light colour and reach.
+const LEVEL := 16
 const OLDEST := 1
