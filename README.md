@@ -107,7 +107,9 @@ Built-in images: `gib_0` to `gib_20`, `alien`, `warning`, `drip`, `beast`, `spid
 
 `GSFxBreak` makes splinters, shards, sparks or chunks and a crack sound when something breaks, by material: `glass`, `wood`, `metal`, `stone`, `plastic` (map names such as `GLASS` or `WOOD_CRATE` map onto them). Connect what breaks (a `GSPropDamage.broken`, a `GSMapGlass.broken`, a `GSMapBreakable` hook) to `burst(material, at, normal, size)`. It returns the effect, or null with `last_refusal` set. It uses CPU particles, so it runs in the browser.
 
-`GSFxBreakConfig` (`GS_FX_BREAK_*`, `--break-*`): `enabled` on, `scale` 1.0, `max_particles` 64, `max_live` 12, `light_scale` 0.5 (mobile and web), `sounds` on, `volume_db` 0.
+`GSFxBreakConfig` (`GS_FX_BREAK_*`, `--break-*`): `enabled` on, `scale` 1.0, `max_particles` 64, `max_live` 12, `light_scale` 0.5 (mobile and web), `sounds` on, `volume_db` 0, `pool` on, `pool_max_idle` 0 (unlimited).
+
+A finished burst is parked hidden and the next `burst()` re-arms it, so do not keep the returned node past the effect. `--break-pool 0` falls back to building and freeing a node per burst. `built` counts nodes made, `idle_count()` the parked ones, `park_all()` ends every live burst now, and `clear_pool()` frees the parked ones.
 
 ## Beacons
 

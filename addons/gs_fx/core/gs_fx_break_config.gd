@@ -28,6 +28,14 @@ extends GSConfig
 ## Draw on a headless process too; only a test wants this.
 @export var headless: bool = false
 
+## Reuse burst roots and their emitters (restarted, moved, recoloured; parked hidden when done) instead
+## of building a Node3D and CPUParticles3D per break and freeing them on a timer. Off is that old path.
+@export var pool: bool = true
+
+## Most parked bursts kept for reuse; one more is freed. 0 keeps every one, which is still bounded: the
+## pool never holds more than the busiest moment, at most [member max_live].
+@export_range(0, 256, 1, "or_greater") var pool_max_idle: int = 0
+
 ## Seed for the random spread; zero seeds from the clock.
 @export var seed_value: int = 0
 
@@ -41,8 +49,8 @@ func cli_prefix() -> String:
 
 
 func validate() -> GSResult:
-	if max_particles < 0 or max_live < 0:
-		return GSResult.fail(GSError.CODE_INVALID, "max_particles and max_live cannot be negative")
+	if max_particles < 0 or max_live < 0 or pool_max_idle < 0:
+		return GSResult.fail(GSError.CODE_INVALID, "max_particles, max_live and pool_max_idle cannot be negative")
 	return GSResult.success(null)
 
 

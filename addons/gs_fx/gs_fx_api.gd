@@ -19,5 +19,6 @@ extends RefCounted
 # 11: GSFxManager.surface_at() and spawn_on_surface(): the surface query decals use, public, and impact effects that follow a moving body.
 # 12: GSFxBlood.splat_burst(): a fan of blood rays for a thrown limb or gib.
 # 13: GSFxDef.pooled, GSFxConfig.pool_per_scene, GSFxManager.clear_pool() and pooled_count(): scene pooling for fire-and-forget effects.
-const LEVEL := 13
+# 14: GSFxBreakConfig.pool and pool_max_idle, GSFxBreak.built, idle_count(), park_all() and clear_pool(): pooled break bursts.
+const LEVEL := 14
 const OLDEST := 1

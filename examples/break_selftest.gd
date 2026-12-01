@@ -1,10 +1,11 @@
 extends Node
 
 ## Headless checks for [GSFxBreak]: one burst per material with particles and a sound, aliases, frees
-## itself, off spawns none, the caps, a headless refusal, config layering. Looks: break_demo.tscn.
+## itself, off spawns none, the caps, a headless refusal, pooled reuse that looks like a fresh burst and
+## a pool that stays bounded, config layering. Looks: break_demo.tscn.
 
-const SECTIONS := 6
-const CHECKS := 38
+const SECTIONS := 8
+const CHECKS := 57
 
 var _passed := 0
 var _failed := 0
@@ -18,6 +19,8 @@ func _ready() -> void:
 	_switches()
 	_caps()
 	await _frees()
+	_reuse()
+	_bounded()
 	_config()
 	print("")
 	print("%d sections, %d passed, %d failed" % [_section_count, _passed, _failed])
@@ -101,16 +104,112 @@ func _caps() -> void:
 
 
 func _frees() -> void:
-	_section("a burst frees itself")
+	_section("a burst ends itself: parked with the pool, freed without")
 	var b := _make()
 	var n := b.burst("wood", Vector3.ZERO)
-	var ref: WeakRef = weakref(n)
-	_check(n.get_parent() == b, "under the node")
+	var cfg := GSFxBreakConfig.new()
+	cfg.pool = false
+	var old := _make(cfg)
+	var o := old.burst("wood", Vector3.ZERO)
+	var ref: WeakRef = weakref(o)
+	_check(n.get_parent() == b and o.get_parent() == old, "under the node")
 	await get_tree().create_timer(4.0).timeout
-	_check(ref.get_ref() == null, "gone after its lifetime")
-	_check(b.get_child_count() == 0, "the node is empty again")
-	_check(b.burst("wood", Vector3.ZERO) != null, "and room for more")
+	_check(is_instance_valid(n) and not n.visible and b.idle_count() == 1 and b.live_count() == 0, "pooled: parked hidden after its lifetime")
+	_check(ref.get_ref() == null and old.get_child_count() == 0, "pool off: gone after its lifetime")
+	_check(b.burst("wood", Vector3.ZERO) == n and b.built == 1, "the next burst reuses the parked one")
+	_check(old.burst("wood", Vector3.ZERO) != null and old.built == 2, "pool off builds a new one")
 	b.queue_free()
+	old.queue_free()
+
+
+func _reuse() -> void:
+	_section("a reused burst looks like a fresh one")
+	var b := _make()
+	var first := b.burst("glass", Vector3(9, 9, 9), Vector3.RIGHT, 4.0)
+	first.rotation = Vector3(0.3, 0.2, 0.1)
+	b.park_all()
+	_check(b.idle_count() == 1 and not first.visible and b.live_count() == 0, "park_all parks it hidden")
+	var cfg := GSFxBreakConfig.new()
+	cfg.pool = false
+	var fresh := _make(cfg)
+	for m: String in GSFxBreak.MATERIALS:
+		var want := fresh.burst(m, Vector3(1, 2, 3), Vector3(0, 0, 1), 1.5)
+		var got := b.burst(m, Vector3(1, 2, 3), Vector3(0, 0, 1), 1.5)
+		var same := got == first and _look(got) == _look(want)
+		_check(same, "%s: the reused root looks like a fresh one" % m)
+		if not same:
+			print("        reused %s\n        fresh  %s" % [_look(got), _look(want)])
+		b.park_all()
+		fresh.park_all()
+	_check(b.built == 1, "one root served every material")
+	b.config.sounds = false
+	var quiet := b.burst("wood", Vector3.ZERO)
+	_check(quiet == first and quiet.get_node_or_null("Crack") == null and quiet.get_node_or_null("Dust") != null,
+		"sounds off on a reused burst: no Crack child, Dust kept")
+	b.park_all()
+	b.config.sounds = true
+	var shards := b.burst("glass", Vector3.ZERO)
+	_check(shards.get_node_or_null("Dust") == null and shards.get_node_or_null("Crack") != null, "glass after wood: no Dust, the Crack is back")
+	b.park_all()
+	b.config.scale = 0.0
+	var sound_only := b.burst("glass", Vector3.ZERO)
+	_check(sound_only.get_node_or_null("Pieces") == null and sound_only.get_node_or_null("Crack") != null, "scale 0 on a reused burst: sound only")
+	b.queue_free()
+	fresh.queue_free()
+
+
+func _bounded() -> void:
+	_section("the pool does not grow under repeated breaks")
+	var cfg := GSFxBreakConfig.new()
+	cfg.max_live = 4
+	var b := _make(cfg)
+	for round_i in 50:
+		for i in 4:
+			b.burst(GSFxBreak.MATERIALS[(round_i + i) % 5], Vector3(i, 0, 0))
+		b.park_all()
+	_check(b.spawned == 200, "200 bursts drawn")
+	_check(b.built == 4 and b.idle_count() == 4, "four roots built, all parked")
+	_check(b.get_child_count() == 4, "four nodes under the break node")
+	b.config.pool_max_idle = 2
+	for i in 4:
+		b.burst("wood", Vector3.ZERO)
+	b.park_all()
+	_check(b.idle_count() == 2, "pool_max_idle 2 keeps two and frees the rest")
+	b.clear_pool()
+	_check(b.idle_count() == 0, "clear_pool empties it")
+	var off_cfg := GSFxBreakConfig.new()
+	off_cfg.pool = false
+	off_cfg.max_live = 4
+	var off := _make(off_cfg)
+	for round_i in 10:
+		for i in 4:
+			off.burst("stone", Vector3.ZERO)
+		off.park_all()
+	_check(off.built == 40 and off.idle_count() == 0, "pool off: the old path builds every burst and keeps none")
+	b.queue_free()
+	off.queue_free()
+
+
+## What a player would see of a burst, comparable with ==.
+func _look(n: Node3D) -> Dictionary:
+	var names: Array[String] = []
+	for c in n.get_children():
+		names.append(String(c.name))
+	names.sort()
+	var d := {"visible": n.visible, "xform": n.global_transform, "children": names}
+	var p := n.get_node_or_null("Pieces") as CPUParticles3D
+	if p != null:
+		d["pieces"] = [p.amount, p.emitting, p.one_shot, p.local_coords, p.direction, p.spread, p.emission_sphere_radius,
+			p.initial_velocity_min, p.initial_velocity_max, p.lifetime, p.gravity, p.scale_amount_min, p.scale_amount_max,
+			p.mesh.get_class(), ((p.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color]
+	var dust := n.get_node_or_null("Dust") as CPUParticles3D
+	if dust != null:
+		d["dust"] = [dust.amount, dust.emitting, dust.direction, dust.scale_amount_min, dust.scale_amount_max,
+			dust.color_ramp.get_color(0), dust.color_ramp.get_color(1), dust.mesh.get_class()]
+	var a := n.get_node_or_null("Crack") as AudioStreamPlayer3D
+	if a != null:
+		d["crack"] = [a.stream != null, a.volume_db, a.unit_size, a.max_distance]
+	return d
 
 
 func _config() -> void:
@@ -125,6 +224,10 @@ func _config() -> void:
 	cfg.max_live = -1
 	_check(not cfg.validate().ok, "negative caps are refused")
 	_check(rep != null, "apply_dictionary reports")
+	cfg.max_live = 4
+	_check(cfg.pool and cfg.pool_max_idle == 0, "pooled by default, idle pool unlimited (0)")
+	cfg.pool_max_idle = -1
+	_check(not cfg.validate().ok, "a negative pool_max_idle is refused")
 
 
 func _section(title: String) -> void:
