@@ -88,6 +88,11 @@ var _pool_nodes: Array[Node] = []
 var _pool_scenes := PackedStringArray()
 ## Per scene path: whether its instances may be pooled (no script anywhere in them).
 var _poolable: Dictionary[String, bool] = {}
+## Idle [member GSFxDef.pooled] decals, out of the tree (see [member GSFxConfig.decal_pool]).
+var _decal_pool := GSFxDecalPool.new()
+## Decals reused instead of instanced: moved in place from a full ring, or taken from the
+## idle pool. Read by benches and the selftest.
+var decals_reused := 0
 
 
 func _init() -> void:
@@ -379,6 +384,24 @@ func _place(node: Node, at: Transform3D) -> void:
 
 
 func _instance(def: GSFxDef, at: Transform3D = Transform3D.IDENTITY) -> Node:
+	var packed := _load_packed(def)
+	if packed == null:
+		return null
+	if _pools_decals(def):
+		return _decal_instance(def, packed, at)
+	var node := _take_pooled(def) if def.pooled and def.kind != GSFxDef.Kind.DECAL else null
+	var reused := node != null
+	if not reused:
+		node = packed.instantiate()
+	_place(node, at)
+	_world.add_child(node)
+	if reused:
+		_rewind(node)
+	return node
+
+
+## The definition's scene, loaded once; null when it is not (yet) there.
+func _load_packed(def: GSFxDef) -> PackedScene:
 	if def.scene_path.is_empty():
 		return null
 	var packed: PackedScene = _scene_cache.get(def.scene_path)
@@ -392,15 +415,78 @@ func _instance(def: GSFxDef, at: Transform3D = Transform3D.IDENTITY) -> Node:
 		if packed == null:
 			return null
 		_scene_cache[def.scene_path] = packed
-	var node := _take_pooled(def) if def.pooled else null
-	var reused := node != null
-	if not reused:
+	return packed
+
+
+func _pools_decals(def: GSFxDef) -> bool:
+	return def.pooled and def.kind == GSFxDef.Kind.DECAL and config.decal_pool \
+		and config.pool_per_scene > 0
+
+
+## A decal for [param def]: with the ring full, its oldest decal of the same scene still
+## under the world moves here in place (no tree exit or enter); else an idle one from the
+## decal pool; else a new instance. A reused one is reset to the scene's own state first,
+## so it equals a fresh one whatever the last caller did to it.
+func _decal_instance(def: GSFxDef, packed: PackedScene, at: Transform3D) -> Node:
+	var scene := def.scene_path
+	if _poolable.get(scene, true) and _decals.size() >= config.max_decals:
+		for entry: Dictionary in _decals:
+			if entry["scene"] != scene:
+				continue
+			var held: Variant = entry["node"]
+			if not is_instance_valid(held):
+				continue
+			var moved := held as Node
+			if moved.get_parent() != _world or moved.is_queued_for_deletion():
+				continue
+			var at_live := _live.find(entry)
+			if at_live < 0:
+				continue
+			_forget(at_live)
+			_decal_pool.reset(moved, scene, packed)
+			_place(moved, at)
+			decals_reused += 1
+			return moved
+	var node := _decal_pool.take(scene)
+	if node != null:
+		_decal_pool.reset(node, scene, packed)
+		decals_reused += 1
+	else:
 		node = packed.instantiate()
 	_place(node, at)
 	_world.add_child(node)
-	if reused:
-		_rewind(node)
 	return node
+
+
+## Instances [param count] decals of [param id] ahead into the idle decal pool, under a
+## loading cover, so the first hits of a round cost no instantiate (-1 =
+## [member GSFxConfig.decal_prefill]). Only a [member GSFxDef.pooled] DECAL with
+## [member GSFxConfig.decal_pool] on; tops up to the count, never past
+## [member GSFxConfig.decal_pool_max_idle]. Returns how many were made.
+func prefill(id: StringName, count: int = -1) -> int:
+	var def := catalogue.find(id) if catalogue != null else null
+	if def == null or not _pools_decals(def):
+		return 0
+	var packed := _load_packed(def)
+	if packed == null:
+		return 0
+	if not _poolable.has(def.scene_path):
+		var probe := packed.instantiate()
+		_poolable[def.scene_path] = not _has_script(probe)
+		probe.free()
+	if not _poolable[def.scene_path]:
+		return 0
+	var want := config.decal_prefill if count < 0 else count
+	want = mini(want, config.max_decals) - _decal_pool.idle_count(def.scene_path)
+	if want <= 0:
+		return 0
+	_decal_pool.max_idle = config.decal_pool_max_idle
+	return _decal_pool.fill(def.scene_path, packed, want)
+
+
+## Idle pooled decals, of [param scene] or (empty) of every scene.
+func decal_pool_idle(scene: String = "") -> int:
+	return _decal_pool.idle_count(scene)
 
 
 func _take_pooled(def: GSFxDef) -> Node:
@@ -478,10 +564,11 @@ func clear_pool() -> void:
 			(held as Node).queue_free()
 	_pool_nodes.clear()
 	_pool_scenes.clear()
+	_decal_pool.clear()
 
 
 func pooled_count() -> int:
-	return _pool_nodes.size()
+	return _pool_nodes.size() + _decal_pool.idle_count()
 
 
 ## Frees this frame's budget for [param def] by retiring effects of lower priority that
@@ -516,14 +603,44 @@ func _make_room(def: GSFxDef) -> bool:
 
 func _retire(index: int) -> void:
 	var entry := _live[index]
+	_forget(index)
+	var node: Variant = entry["node"]
+	if not is_instance_valid(node):
+		return
+	var scene := String(entry["scene"])
+	# A decal is pooled only by the decal pool, which resets it; off, it is freed as before.
+	var kept := (config.decal_pool and _keep_decal(node as Node, scene)) if bool(entry["decal"]) \
+		else _keep(node as Node, scene)
+	if not kept:
+		(node as Node).queue_free()
+
+
+## Drops the bookkeeping of live entry [param index] (live, this frame, ring, concurrency),
+## and leaves its node.
+func _forget(index: int) -> void:
+	var entry := _live[index]
 	_live.remove_at(index)
 	_this_frame.erase(entry)
 	var id: StringName = entry["id"]
 	_concurrent[id] = maxi(0, int(_concurrent.get(id, 1)) - 1)
 	_decals.erase(entry)
-	var node: Variant = entry["node"]
-	if is_instance_valid(node) and not _keep(node as Node, String(entry["scene"])):
-		(node as Node).queue_free()
+
+
+## Parks a retired decal in the decal pool when the manager still owns it outright and the
+## pool has room. False: the caller frees it.
+func _keep_decal(node: Node, scene: String) -> bool:
+	if scene.is_empty() or config.pool_per_scene <= 0 or node.is_queued_for_deletion() \
+			or node.get_parent() != _world:
+		return false
+	if not _poolable.has(scene):
+		_poolable[scene] = not _has_script(node)
+	if not _poolable[scene]:
+		return false
+	_decal_pool.max_idle = config.decal_pool_max_idle
+	if not _decal_pool.keep(node, scene):
+		return false
+	_world.remove_child(node)
+	return true
 
 
 ## The oldest effect that is not a decal, else the oldest decal. Decals used to be skipped

@@ -46,6 +46,21 @@ extends GSConfig
 ## each spawn afresh, the old behaviour.
 @export_range(0, 4096, 1) var pool_per_scene: int = 16
 
+## Decal pooling for a [member GSFxDef.pooled] DECAL (`GS_FX_DECAL_POOL`, `--fx-decal-pool`):
+## with the ring full the oldest hole of the same scene is moved to the new spot in place,
+## and expired ones wait out of the tree in a [GSFxDecalPool], reset to the scene's own size
+## and colour before reuse. Off (or [member pool_per_scene] 0) frees every decal and
+## instances each one afresh, the old path.
+@export var decal_pool: bool = true
+
+## Most idle decals kept per scene (`GS_FX_DECAL_POOL_MAX_IDLE`). 0 = unlimited; the decal
+## ring ([member max_decals]) still bounds how many there can ever be.
+@export_range(0, 4096, 1) var decal_pool_max_idle: int = 0
+
+## How many decals [method GSFxManager.prefill] instances ahead when not told
+## (`GS_FX_DECAL_PREFILL`), so the first hits of a round cost no instantiate. 0 = none.
+@export_range(0, 4096, 1) var decal_prefill: int = 32
+
 ## Falling weather: 0 off, 1 low (a third of the flakes), 2 high. Read by [GSFxWeather].
 @export_range(0, 2, 1) var weather_quality: int = 2
 

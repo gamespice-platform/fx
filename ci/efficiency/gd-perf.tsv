@@ -50,7 +50,6 @@ addons/gs_fx/runtime/gs_fx_light_pool.gd::flash::dynamic_call	1
 addons/gs_fx/runtime/gs_fx_light_pool.gd::flash::singleton_lookup	1
 addons/gs_fx/runtime/gs_fx_light_pool.gd::prewarm::singleton_lookup	1
 addons/gs_fx/runtime/gs_fx_manager.gd::<members>::untyped_array	2
-addons/gs_fx/runtime/gs_fx_manager.gd::_instance::alloc	1
 addons/gs_fx/runtime/gs_fx_manager.gd::_trim_decals::untyped_array	1
 addons/gs_fx/runtime/gs_fx_manager.gd::describe::untyped_array	1
 addons/gs_fx/runtime/gs_fx_manager.gd::spawn::alloc	1

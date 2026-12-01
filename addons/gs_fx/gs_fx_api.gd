@@ -20,5 +20,6 @@ extends RefCounted
 # 12: GSFxBlood.splat_burst(): a fan of blood rays for a thrown limb or gib.
 # 13: GSFxDef.pooled, GSFxConfig.pool_per_scene, GSFxManager.clear_pool() and pooled_count(): scene pooling for fire-and-forget effects.
 # 14: GSFxBreakConfig.pool and pool_max_idle, GSFxBreak.built, idle_count(), park_all() and clear_pool(): pooled break bursts.
-const LEVEL := 14
+# 15: GSFxConfig.decal_pool, decal_pool_max_idle and decal_prefill, GSFxDecalPool, GSFxManager.prefill(), decal_pool_idle() and decals_reused: pooled decals reset to the scene's own state.
+const LEVEL := 15
 const OLDEST := 1

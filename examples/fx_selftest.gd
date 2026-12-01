@@ -1,4 +1,4 @@
-extends "res://examples/selftest/placement_tests.gd"
+extends "res://examples/selftest/decal_pool_tests.gd"
 ## Exercises gs-fx with no renderer, which nearly all of it survives.
 ##
 ## What a headless run can genuinely check is the decision-making: which effects exist at
@@ -11,8 +11,8 @@ extends "res://examples/selftest/placement_tests.gd"
 ## godot --headless --path . res://examples/fx_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 23
-const CHECKS := 208
+const SECTIONS := 24
+const CHECKS := 223
 
 
 func _ready() -> void:
@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_budget_and_culling()
 	_test_decal_ring()
 	_test_pool()
+	_test_decal_pool()
 	await _test_decal_surfaces()
 	_test_shake()
 	_test_flash_limits()
