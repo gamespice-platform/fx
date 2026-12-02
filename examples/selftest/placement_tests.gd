@@ -449,6 +449,25 @@ func _test_muzzle_flash_follows() -> void:
 	GSMuzzleFlash.force_available = false
 
 
+## A game's loading cover draws these once, so the first shot compiles no shader (489 ms on staging02 before).
+func _test_muzzle_flash_warm_items() -> void:
+	_section("muzzle flash warm_items: the flash's materials and meshes for a loading-cover warm-up")
+	GSMuzzleFlash.force_available = true
+	var all := GSMuzzleFlash.warm_items()
+	var some := GSMuzzleFlash.warm_items([5])
+	var particle := 0
+	var shader := 0
+	for item: Resource in all:
+		if item is ParticleProcessMaterial:
+			particle += 1
+		elif item is ShaderMaterial:
+			shader += 1
+	_check(particle > 0 and shader > 0, "every variant hands over particle and shader materials (%d, %d)" % [particle, shader])
+	_check(not some.is_empty() and some.size() < all.size(), "a variant list narrows it (%d of %d)" % [some.size(), all.size()])
+	GSMuzzleFlash.force_available = false
+	_check(GSMuzzleFlash.warm_items().is_empty(), "nothing when flashes are off (a headless server)")
+
+
 func _test_muzzle_flash_materials_not_shared() -> void:
 	_section("muzzle flashes own their materials: one flash's fade does not leak into another")
 	GSMuzzleFlash.force_available = true

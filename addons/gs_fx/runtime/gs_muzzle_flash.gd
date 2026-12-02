@@ -296,6 +296,31 @@ static func pin_scenes(budget_ms: int) -> bool:
 	return true
 
 
+## The meshes and materials (particle process and draw-pass materials too) the flashes of [param variants] draw, every size, for a
+## loading-cover warm-up ([method GSLoadGate.warm_up]): the first shot otherwise compiles the flash's particle and spatial shaders
+## in its own frame (Zombie Zone zz_stadium, staging02: 489 ms). Empty [param variants] is all six. Pins the scenes it reads, so the
+## first [method fire] loads nothing either. Each scene is instanced once to read it and freed; call it once, under the cover.
+static func warm_items(variants: Array[int] = []) -> Array[Resource]:
+	var out: Array[Resource] = []  # perf-lint: allow alloc once, under the loading cover
+	if not available():
+		return out
+	var found: Array = []  # perf-lint: allow all GSRenderWarmup.collect's own type, once under the cover
+	for s: int in FOLDERS:
+		for v in range(1, VARIANTS + 1):
+			if not variants.is_empty() and not variants.has(v):
+				continue
+			var scene := _scene("%s%s%02d.tscn" % [ROOT, FOLDERS[s], v])  # perf-lint: allow all once at load
+			if scene == null:
+				continue
+			var node := scene.instantiate()
+			found = GSRenderWarmup.collect(node, found)
+			node.free()
+	for item: Variant in found:
+		if item is Resource:
+			out.append(item as Resource)
+	return out
+
+
 ## Pins every flash scene (see [method pin_scenes]), then draws one flash of each size once under [param parent] (put it in view, under the loading cover), so the first shot of a match costs no scene load, shader compile or light. Returns the rig; free it a few frames later. Null when flashes cannot draw here.
 static func prewarm(parent: Node3D, config: GSMuzzleFlashConfig = null) -> Node3D:
 	if parent == null or not available():

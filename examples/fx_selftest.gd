@@ -11,8 +11,8 @@ extends "res://examples/selftest/decal_pool_tests.gd"
 ## godot --headless --path . res://examples/fx_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 26
-const CHECKS := 235
+const SECTIONS := 27
+const CHECKS := 238
 
 
 func _ready() -> void:
@@ -43,6 +43,7 @@ func _run() -> void:
 	await _test_muzzle_flash_lifetime()
 	await _test_muzzle_flash_bench()
 	await _test_muzzle_flash_follows()
+	_test_muzzle_flash_warm_items()
 	_test_muzzle_flash_materials_not_shared()
 	_test_muzzle_flash_colours_and_scale()
 	_test_muzzle_flash_camera_fade_and_aimed()

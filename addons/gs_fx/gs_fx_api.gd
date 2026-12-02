@@ -25,5 +25,6 @@ extends RefCounted
 # 17: GSMuzzleFlashConfig.flash_color, flash_edge_color, emission_scale, world_scale and first_person_scale; a flash's own colours now reach its materials.
 # 18: GSMuzzleFlash.set_aimed() and aimed_alpha(), GSMuzzleFlashConfig.aimed_opacity and first_person_fade_near; first_person_fade now fades by distance from the camera (it drove a soft-particle fade that never did).
 # 19: GSFxBreak.warm_items(): the particle meshes and materials (and sounds) a first burst would compile, for a loading-cover warm-up.
-const LEVEL := 19
+# 20: GSMuzzleFlash.warm_items(): the flash scenes' meshes and materials (particle process and draw passes) for a loading-cover warm-up.
+const LEVEL := 20
 const OLDEST := 1
