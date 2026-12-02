@@ -4,8 +4,8 @@ extends Node
 ## itself, off spawns none, the caps, a headless refusal, pooled reuse that looks like a fresh burst and
 ## a pool that stays bounded, config layering. Looks: break_demo.tscn.
 
-const SECTIONS := 8
-const CHECKS := 57
+const SECTIONS := 9
+const CHECKS := 61
 
 var _passed := 0
 var _failed := 0
@@ -22,6 +22,7 @@ func _ready() -> void:
 	_reuse()
 	_bounded()
 	_config()
+	_warm_items()
 	print("")
 	print("%d sections, %d passed, %d failed" % [_section_count, _passed, _failed])
 	if _section_count != SECTIONS or _passed + _failed != CHECKS:
@@ -228,6 +229,22 @@ func _config() -> void:
 	_check(cfg.pool and cfg.pool_max_idle == 0, "pooled by default, idle pool unlimited (0)")
 	cfg.pool_max_idle = -1
 	_check(not cfg.validate().ok, "a negative pool_max_idle is refused")
+
+
+func _warm_items() -> void:
+	_section("warm_items hands over what a first burst would compile")
+	var b := _make()
+	var items := b.warm_items()
+	_check(items.size() == GSFxBreak.MATERIALS.size() + 1, "one mesh per material and the dust quad")
+	var meshes_ok := true
+	for item: Variant in items:
+		meshes_ok = meshes_ok and item is Mesh and (item as Mesh).surface_get_material(0) != null
+	_check(meshes_ok, "every item is a mesh with its material")
+	_check(b.warm_items(PackedStringArray(["crate"]))[0] == items[GSFxBreak.MATERIALS.find("wood")], "an alias warms the same cached mesh")
+	var n := b.burst("wood", Vector3.ZERO)
+	_check(n != null and (n.get_node("Pieces") as CPUParticles3D).mesh == items[GSFxBreak.MATERIALS.find("wood")],
+		"a burst draws the mesh that was warmed")
+	b.queue_free()
 
 
 func _section(title: String) -> void:

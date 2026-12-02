@@ -122,6 +122,24 @@ func burst(material: String, at: Vector3, normal: Vector3 = Vector3.UP, size: fl
 	return root
 
 
+## What a first [method burst] of each of [param kinds] would compile and load, made now so a game warms it under its loading cover
+## (GSGameScenePrewarm.start, GSLoadGate.warm_up): each kind's particle mesh with its material and the dust quad, returned for drawing;
+## the crack sounds are loaded and kept when [member GSFxBreakConfig.sounds] is on. The first wood burst otherwise held a frame
+## 76 ms in buses-from-hell.
+func warm_items(kinds: PackedStringArray = MATERIALS) -> Array[Resource]:
+	var out: Array[Resource] = []  # perf-lint: allow alloc once, under the loading cover
+	for material: String in kinds:
+		var kind := canonical(material)
+		var mesh := _mesh(kind)
+		if not out.has(mesh):
+			out.append(mesh)
+		if config.sounds:
+			for v in SOUND_VARIANTS:
+				var _s := _stream(kind, v)
+	out.append(_dust_quad())
+	return out
+
+
 ## Bursts parked for reuse.
 func idle_count() -> int:
 	return _idle.size()

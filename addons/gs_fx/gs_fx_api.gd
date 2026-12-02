@@ -24,5 +24,6 @@ extends RefCounted
 # 16: GSMuzzleFlashConfig.light_color and light_range: a game sets a muzzle flash's light colour and reach.
 # 17: GSMuzzleFlashConfig.flash_color, flash_edge_color, emission_scale, world_scale and first_person_scale; a flash's own colours now reach its materials.
 # 18: GSMuzzleFlash.set_aimed() and aimed_alpha(), GSMuzzleFlashConfig.aimed_opacity and first_person_fade_near; first_person_fade now fades by distance from the camera (it drove a soft-particle fade that never did).
-const LEVEL := 18
+# 19: GSFxBreak.warm_items(): the particle meshes and materials (and sounds) a first burst would compile, for a loading-cover warm-up.
+const LEVEL := 19
 const OLDEST := 1
