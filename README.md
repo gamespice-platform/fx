@@ -4,10 +4,26 @@ Visual effects for Godot 4 games: muzzle flashes, decals and blood, camera shake
 
 > gs-fx is a [GameSpice](https://gamespice.net) addon, MIT licensed and built with Claude Code. The `*_selftest` scenes in `examples/` run headless. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, so this one is exercised in real matches and not only in tests.
 
-## Install
+## Install / Getting started
 
 1. Copy `addons/gs_fx/` and GameSpice Core's `addons/gs_core/` into your project.
 2. Enable gs-fx under **Project > Project Settings > Plugins**.
+
+```bash
+git clone https://github.com/gamespice-platform/fx
+cp -r fx/addons/gs_fx your-project/addons/   # then enable the plugin (copy gs_core too)
+```
+
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Effects described as data, pooled and spawned by a quality tier | Works |
+| Decals and blood, with exit-side decals for bullet holes | Works |
+| Muzzle flashes and break effects | Works |
+| Camera shake and screen flashes | Works |
+| Weather: snow and rain, with quality and density settings | Works |
+| Beacons | Works |
 
 ## The one rule
 
@@ -196,6 +212,11 @@ All third-party art and sound is CC0. Full lists: [art/CREDITS.md](addons/gs_fx/
 | Gore Blood Gibs (21 sprites, `art/gibs.png`) | Reactorcore, [OpenGameArt](https://opengameart.org/content/gore-blood-gibs-meat-chunks) | CC0 |
 | Muzzle Flash VFX - Godot 3D (`art/binbun_muzzle/`) | Binbun, [itch.io](https://binbun3d.itch.io/muzzle-flash-vfx) | CC0 |
 | Impact Sounds 1.0 (cut into `art/break_sounds/`) | Kenney, [kenney.nl](https://kenney.nl/assets/impact-sounds) | CC0 |
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): design.
+- [`docs/weather.md`](docs/weather.md): weather.
 
 ## Status
 
