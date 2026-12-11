@@ -1,0 +1,4 @@
+# texture-memory
+# Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
+# Reason: splat_pack.png (2048x128 strip of 16 splat frames) is read as an Image and cut into frames by GSFxDecalSheet, so VRAM compression would only add block artefacts on the alpha edges; 1 MiB.
+addons/gs_fx/art/splat_pack.png	1024
