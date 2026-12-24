@@ -94,7 +94,7 @@ static func _ribbon() -> ArrayMesh:
 			for side in 2:
 				vertices.append(Vector3(side * 2.0 - 1.0, 0.0, 0.0))
 				uvs.append(Vector2(side, float(i) / SEGMENTS))
-		var arrays := []
+		var arrays := []  # perf-lint: allow all built once per effect
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_TEX_UV] = uvs

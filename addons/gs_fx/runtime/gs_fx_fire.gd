@@ -21,8 +21,8 @@ static func area(radius: float, height: float = 2.1) -> GSFxFire:
 	var fire := GSFxFire.new()
 	var rng := _rng(radius)
 	var count := maxi(8, int(clampf(radius * radius * 12.0, 24.0, 320.0) * density))
-	var at: Array[Vector3] = []
-	var size: Array[Vector2] = []
+	var at: Array[Vector3] = []  # perf-lint: allow all built once per effect
+	var size: Array[Vector2] = []  # perf-lint: allow all built once per effect
 	for i in count:
 		var angle := rng.randf() * TAU
 		var far := sqrt(rng.randf()) * radius
@@ -44,8 +44,8 @@ static func line(from: Vector3, to: Vector3, height: float = 2.1, width: float =
 	var side := run.cross(Vector3.UP).normalized()
 	var rng := _rng(length)
 	var count := maxi(6, int(clampf(length * width * 9.0, 8.0, 320.0) * density))
-	var at: Array[Vector3] = []
-	var size: Array[Vector2] = []
+	var at: Array[Vector3] = []  # perf-lint: allow all built once per effect
+	var size: Array[Vector2] = []  # perf-lint: allow all built once per effect
 	for i in count:
 		var along := (float(i) + rng.randf()) / float(count)
 		at.append(run * along + side * rng.randf_range(-0.5, 0.5) * width)
@@ -65,8 +65,8 @@ static func engulf(height: float = 1.8, radius: float = 0.38) -> GSFxFire:
 	var fire := GSFxFire.new()
 	var rng := _rng(height)
 	var count := maxi(8, int(52.0 * density))
-	var at: Array[Vector3] = []
-	var size: Array[Vector2] = []
+	var at: Array[Vector3] = []  # perf-lint: allow all built once per effect
+	var size: Array[Vector2] = []  # perf-lint: allow all built once per effect
 	for i in count:
 		var angle := rng.randf() * TAU
 		var y := (float(i) / float(count)) * height * 0.82
@@ -101,7 +101,7 @@ static func trail(size: float = 0.6) -> GSFxFire:
 func burn_for(seconds: float) -> GSFxFire:
 	var timer := create_tween()
 	timer.tween_interval(maxf(seconds - 0.8, 0.0))
-	timer.tween_callback(put_out.bind(0.8))
+	timer.tween_callback(put_out.bind(0.8))  # perf-lint: allow all built once per effect
 	return self
 
 
