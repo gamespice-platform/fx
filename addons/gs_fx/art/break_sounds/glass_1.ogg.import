@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dfpktka4de61x"
-path="res://.godot/imported/glass_1.ogg-1c7763789f5547f3324cbf35ac43d631.oggvorbisstr"
+path="res://.godot/imported/glass_1.ogg-83a1a31fda2b989501483cf31d284400.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_fx/art/break_sounds/glass_1.ogg"
-dest_files=["res://.godot/imported/glass_1.ogg-1c7763789f5547f3324cbf35ac43d631.oggvorbisstr"]
+dest_files=["res://.godot/imported/glass_1.ogg-83a1a31fda2b989501483cf31d284400.oggvorbisstr"]
 
 [params]
 

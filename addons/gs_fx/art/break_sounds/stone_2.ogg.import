@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://ou6786txlv70"
-path="res://.godot/imported/stone_2.ogg-d009c981ad1d9d614f8eda62d8a7a7fa.oggvorbisstr"
+path="res://.godot/imported/stone_2.ogg-1e803931da8d31982ff49922974cc64e.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_fx/art/break_sounds/stone_2.ogg"
-dest_files=["res://.godot/imported/stone_2.ogg-d009c981ad1d9d614f8eda62d8a7a7fa.oggvorbisstr"]
+dest_files=["res://.godot/imported/stone_2.ogg-1e803931da8d31982ff49922974cc64e.oggvorbisstr"]
 
 [params]
 

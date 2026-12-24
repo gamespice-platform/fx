@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bo2ktx0ekdqk6"
-path="res://.godot/imported/flash_front_05.png-33c4b68913c624b823631cbc80079a26.ctex"
+path="res://.godot/imported/flash_front_05.png-88dd983f9a8ffad410cea87c968290dc.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/gs_fx/art/binbun_muzzle/BinbunVFX/shared/texture/flash_front/flash_front_05.png"
-dest_files=["res://.godot/imported/flash_front_05.png-33c4b68913c624b823631cbc80079a26.ctex"]
+dest_files=["res://.godot/imported/flash_front_05.png-88dd983f9a8ffad410cea87c968290dc.ctex"]
 
 [params]
 

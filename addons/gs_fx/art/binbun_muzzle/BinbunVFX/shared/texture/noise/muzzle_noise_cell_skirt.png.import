@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvr1ka8g5y5xy"
-path="res://.godot/imported/muzzle_noise_cell_skirt.png-cfc705ff284fcdeeaae5370eaf1ecd08.ctex"
+path="res://.godot/imported/muzzle_noise_cell_skirt.png-3ac35867cdd575204f4fa0c98d7351e4.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/gs_fx/art/binbun_muzzle/BinbunVFX/shared/texture/noise/muzzle_noise_cell_skirt.png"
-dest_files=["res://.godot/imported/muzzle_noise_cell_skirt.png-cfc705ff284fcdeeaae5370eaf1ecd08.ctex"]
+dest_files=["res://.godot/imported/muzzle_noise_cell_skirt.png-3ac35867cdd575204f4fa0c98d7351e4.ctex"]
 
 [params]
 
