@@ -76,7 +76,7 @@ func _run() -> void:
 	await _case(&"brightness", 1.4, func() -> bool: return g._brightness_layer != null, base, true)
 	await _case(&"brightness", 0.7, func() -> bool: return g._brightness_layer != null, base, true)
 	if GSFxGraphics.supports_mip_bias():
-		await _case(&"texture_quality", 0, func() -> bool: return is_equal_approx(get_viewport().texture_mipmap_bias, 1.5), base, true)
+		await _case(&"texture_quality", 0, func() -> bool: return is_equal_approx(get_viewport().texture_mipmap_bias, GSFxGraphics.TEXTURE_BIAS[0]), base, true)
 	await _case(&"render_scale", 0.5, func() -> bool: return is_equal_approx(get_viewport().scaling_3d_scale, 0.5), base, true)
 	# aniso against off: the floor runs away from the camera at a grazing angle. Glow off for both AA cases:
 	# Compatibility's bloom washes out the far floor where filtering shows.

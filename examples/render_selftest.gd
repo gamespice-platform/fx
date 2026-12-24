@@ -2,8 +2,8 @@ extends Node
 
 ## Headless checks for [GSFxRenderQuality]: platform picks, snapping, and what lands on a viewport.
 
-const SECTIONS := 3
-const CHECKS := 17
+const SECTIONS := 4
+const CHECKS := 23
 
 var _passed := 0
 var _failed := 0
@@ -15,6 +15,7 @@ func _ready() -> void:
 	_config()
 	_viewport()
 	_store()
+	_texture_quality()
 	print("")
 	print("%d sections, %d passed, %d failed" % [_section_count, _passed, _failed])
 	if _section_count != SECTIONS or _passed + _failed != CHECKS:
@@ -83,9 +84,36 @@ func _store() -> void:
 	_check(get_viewport().anisotropic_filtering_level == Viewport.ANISOTROPY_16X, "ignores other keys")
 
 
+func _texture_quality() -> void:
+	_section("Texture quality keeps a held gun sharp")
+	var s := _Store.new()
+	s.values = {&"texture_quality": 0}
+	var q := GSFxRenderQuality.new()
+	add_child(q)
+	q.follow(s)
+	var vp := get_viewport()
+	_check(is_equal_approx(vp.texture_mipmap_bias, GSFxGraphics.TEXTURE_BIAS[0]), "low adds the table's bias")
+	# The bias is the whole view's, guns included: over half a mip a rifle on low visibly loses its detail (gun_look_probe, Fatal Contact).
+	_check(GSFxGraphics.texture_bias(0) <= 0.5 and GSFxGraphics.texture_bias(1) <= 0.25, "low and medium blur by half a mip at most")
+	_check(is_zero_approx(GSFxGraphics.texture_bias(2)) and GSFxGraphics.texture_bias(3) < 0.0, "high is neutral and ultra sharper")
+	var c := GSFxRenderConfig.new()
+	c.texture_blur = 3.0
+	q.apply_config(c)
+	_check(is_equal_approx(vp.texture_mipmap_bias, 1.5), "an operator's texture_blur scales it")
+	c.texture_blur = 0.0
+	q.apply()
+	_check(is_zero_approx(vp.texture_mipmap_bias), "0 blurs nothing")
+	_check(GSFxGraphics.texture_bias(3) < 0.0, "and leaves ultra's sharpening alone")
+	GSFxGraphics.texture_blur = 1.0
+	q.queue_free()
+
+
 class _Store extends RefCounted:
 	signal changed(key: StringName, value: Variant, why: StringName)
 	var values := {}
+
+	func get_value(key: StringName) -> Variant:
+		return values.get(key)
 
 	func get_int(key: StringName, d: int) -> int:
 		return int(values.get(key, d))

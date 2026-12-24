@@ -76,6 +76,7 @@ func apply() -> void:
 	var fxaa := aa == GSFxRenderConfig.Aa.FXAA or aa == GSFxRenderConfig.Aa.TAA_FXAA
 	var taa := aa == GSFxRenderConfig.Aa.TAA or aa == GSFxRenderConfig.Aa.TAA_FXAA
 	vp.anisotropic_filtering_level = _aniso_enum(_cfg.effective_anisotropy())
+	GSFxGraphics.texture_blur = _cfg.texture_blur
 	if graphics != null:
 		graphics.base_mip_bias = _cfg.mip_bias
 		graphics.apply_mip_bias(vp)

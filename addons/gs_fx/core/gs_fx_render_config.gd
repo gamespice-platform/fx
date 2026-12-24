@@ -18,6 +18,10 @@ enum Aa { AUTO, OFF, FXAA, MSAA_2X, MSAA_4X, MSAA_8X, TAA, TAA_FXAA }
 ## Added to the mip level chosen per pixel, in levels: negative is sharper (and shimmers), positive blurrier. Zero is neutral.
 @export_range(-2.0, 2.0, 0.05) var mip_bias: float = 0.0
 
+## How much of the low and medium texture qualities' blur is applied, guns included: 0 none, 1 the default (0.5 and 0.25 mips), 3 a strong blur
+## (1.5 and 0.75) for a GPU short of texture bandwidth. See [constant GSFxGraphics.TEXTURE_BIAS].
+@export_range(0.0, 4.0, 0.05, "or_greater") var texture_blur: float = 1.0
+
 @export_group("Edges")
 
 ## Which anti-aliasing runs. AUTO is MSAA 4x on desktop, FXAA on mobile and the web.
