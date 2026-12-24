@@ -26,5 +26,6 @@ extends RefCounted
 # 18: GSMuzzleFlash.set_aimed() and aimed_alpha(), GSMuzzleFlashConfig.aimed_opacity and first_person_fade_near; first_person_fade now fades by distance from the camera (it drove a soft-particle fade that never did).
 # 19: GSFxBreak.warm_items(): the particle meshes and materials (and sounds) a first burst would compile, for a loading-cover warm-up.
 # 20: GSMuzzleFlash.warm_items(): the flash scenes' meshes and materials (particle process and draw passes) for a loading-cover warm-up.
-const LEVEL := 20
+# 21: GSFxFire, GSFxSurface, GSFxArcs, GSFxSparks, GSFxScreenStun, GSFxScreenTunnel and GSFxNoise: fire, pools, lightning, sparks and the stun and rush screens.
+const LEVEL := 21
 const OLDEST := 1

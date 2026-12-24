@@ -6,6 +6,7 @@
 # muzzle [--fp] [--near] [--variant N] [--at seconds] draws the four muzzle flash sizes.
 # break [--at seconds] draws the five break materials just after bursting.
 # goo [amount] draws the screen goo overlay over a street (Compatibility renderer).
+# effects [--stun|--tunnel] draws the fire, pool, lightning and spark effects.
 # mesh uses the Compatibility renderer (quads); decal uses Forward+ on Mesa's software Vulkan.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -22,6 +23,8 @@ if [ "$MODE" = decal ]; then R=(--rendering-method forward_plus --rendering-driv
 if [ "$MODE" = goo ]; then
     R=(--rendering-method gl_compatibility --rendering-driver opengl3)
     timeout 120 godot --path . --resolution 1280x720 "${R[@]}" res://examples/goo_demo.tscn -- --shot "$OUT" --amount="${3:-0.6}"
+elif [ "$MODE" = effects ]; then
+    timeout 120 godot --path . --resolution 1280x720 --rendering-method gl_compatibility --rendering-driver opengl3 res://examples/effects_demo.tscn -- --shot "$OUT" ${@:3}
 elif [ "$MODE" = surface ]; then
     timeout 120 godot --path . --resolution 1280x720 --rendering-method forward_plus --rendering-driver vulkan res://examples/surface_demo.tscn -- --shot "$OUT"
 elif [ "$MODE" = break ]; then
