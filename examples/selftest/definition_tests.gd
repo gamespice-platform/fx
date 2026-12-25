@@ -149,6 +149,8 @@ func _test_budget_and_culling() -> void:
 	)
 	t.queue_free()
 
+	_unlimited_instances()
+
 	# This is only safe because of the one invariant the whole addon rests on: an effect
 	# never changes the simulation, so a client that dropped one and a client that did not
 	# are playing the same game.
@@ -179,6 +181,20 @@ func _test_budget_and_culling() -> void:
 	_lifetime_ceiling()
 
 	m.queue_free()
+
+
+func _unlimited_instances() -> void:
+	var open_cfg := GSFxConfig.new()
+	open_cfg.quality = 3
+	open_cfg.max_instances = 0
+	var u := _manager(open_cfg)
+	var kept := u.spawn(&"spark", Transform3D.IDENTITY)
+	var more := u.spawn(&"spark", Transform3D.IDENTITY)
+	_check(
+		kept != null and more != null and not kept.is_queued_for_deletion(),
+		"max_instances 0 is unlimited: nothing is refused or recycled"
+	)
+	u.queue_free()
 
 
 func _budget_priority(m: GSFxManager) -> void:

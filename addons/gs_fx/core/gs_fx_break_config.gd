@@ -20,6 +20,7 @@ extends GSConfig
 @export_range(0, 512, 1) var max_particles: int = 64
 
 ## Most bursts alive at once; one more is refused rather than recycled, so a wall of windows costs a fixed amount.
+## 0 = unlimited.
 @export_range(0, 256, 1) var max_live: int = 12
 
 ## Applied on top of [member scale] on a phone or in a browser, where fill rate is the budget.

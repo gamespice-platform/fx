@@ -96,7 +96,7 @@ func place(doc: Dictionary) -> GSResult:
 	if not res.ok:
 		return res
 	var p: Dictionary = res.value
-	if _static.size() >= config.max_static:
+	if config.max_static > 0 and _static.size() >= config.max_static:
 		return GSResult.fail(GSError.CODE_STATE, "static decal cap reached", str(config.max_static))
 	var id: StringName = p["id"]
 	if id == &"":
@@ -121,7 +121,7 @@ func place_all(docs: Array) -> GSResult:
 		var r := _parse(docs[i])
 		if not r.ok:
 			return r.wrap("decal %d" % i)
-	if _static.size() + docs.size() > config.max_static:
+	if config.max_static > 0 and _static.size() + docs.size() > config.max_static:
 		return GSResult.fail(GSError.CODE_STATE, "static decal cap reached", str(config.max_static))
 	for d in docs:
 		var r := place(d)

@@ -50,6 +50,7 @@ enum Mode { AUTO, DECAL, MESH }
 @export_range(0.0, 1000.0, 1.0) var fade_distance: float = 60.0
 
 ## Most static decals (graffiti and the like) that [method GSFxDecals.place] accepts.
+## 0 = unlimited.
 @export_range(0, 4096, 1) var max_static: int = 512
 
 ## Seed for the random choice of frame, size and roll; zero seeds from the clock.

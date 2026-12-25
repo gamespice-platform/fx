@@ -91,7 +91,7 @@ func burst(material: String, at: Vector3, normal: Vector3 = Vector3.UP, size: fl
 		last_refusal = "headless"
 		return null
 	_prune()
-	if _live.size() >= config.max_live:
+	if config.max_live > 0 and _live.size() >= config.max_live:
 		last_refusal = "too many live"
 		return null
 	var kind := canonical(material)

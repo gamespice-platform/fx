@@ -12,7 +12,7 @@ extends "res://examples/selftest/decal_pool_tests.gd"
 ## [/codeblock]
 
 const SECTIONS := 27
-const CHECKS := 238
+const CHECKS := 239
 
 
 func _ready() -> void:

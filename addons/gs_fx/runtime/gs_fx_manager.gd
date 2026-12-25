@@ -346,7 +346,7 @@ func _may_spawn(def: GSFxDef, where: Vector3) -> StringName:
 	if config.frame_budget > 0 and def.cost > _budget_left and not _make_room(def):
 		return &"budget"
 
-	if _live.size() >= config.max_instances:
+	if config.max_instances > 0 and _live.size() >= config.max_instances:
 		# Recycling the oldest rather than refusing. An effect's whole value is
 		# being seen at the moment it happens, so the newest is always worth more than the
 		# oldest -- the opposite of the audio pool, where stealing by age is what makes a

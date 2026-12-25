@@ -4,7 +4,7 @@ extends Node
 ## Looks are checked with decals_demo.tscn.
 
 const SECTIONS := 7
-const CHECKS := 76
+const CHECKS := 77
 
 var _passed := 0
 var _failed := 0
@@ -172,6 +172,10 @@ func _placed() -> void:
 	var batch := d.place_all([{"image": "spider", "position": [0, 0, 0]}, {"image": "robot", "position": [1, 0, 0]}])
 	_check(batch.ok and batch.value == 2 and d.static_count() == 3, "place_all places a list")
 	_check(d.place({"image": "beast", "position": [0, 0, 0]}).code() == GSError.CODE_STATE, "past max_static is refused")
+	d.config.max_static = 0
+	_check(d.place({"id": "x", "image": "beast", "position": [0, 0, 0]}).ok, "max_static 0 is unlimited")
+	d.remove(&"x")
+	d.config.max_static = 3
 	_check(d.remove(&"a") and not d.remove(&"a") and d.static_count() == 2, "remove frees a slot, once")
 	var before := d.static_count()
 	var bad := d.place_all([{"image": "robot", "position": [0, 0, 0]}, {"image": "nope", "position": [0, 0, 0]}])

@@ -57,7 +57,7 @@ fx.advance(delta)
 | `quality` | 3 | Quality tier, 0 to 3. An effect whose `min_quality` is above the tier is not spawned at all. |
 | `frame_budget` | 60 | Most effects started per frame. Higher `priority` effects win; effects already on screen are never removed. 0 = no limit. |
 | `max_decals` | 256 | Decals kept before the oldest is recycled. Raise it for more; 0 keeps none. |
-| `max_instances` | 256 | Effect instances alive at once. Raise it for more. |
+| `max_instances` | 256 | Effect instances alive at once. Raise it for more; 0 = unlimited. |
 | `penetration_decals` | on | Draw a decal on the exit side of a bullet hole. |
 | `weather_quality` | 2 | 0 off, 1 low (a third of the flakes), 2 high. |
 | `weather_density` | 1.0 | Player density slider, 0 to 2. |
@@ -90,7 +90,7 @@ camera.rotation.z = base_roll + fx.shake.roll()
 | `gore` | on | Blood on or off. |
 | `quality` | 3 | 0 to 3. |
 | `max_blood` | 96 | Blood splatters kept. |
-| `max_static` | 512 | Placed wall decals kept. |
+| `max_static` | 512 | Placed wall decals kept; 0 = unlimited. |
 | `blood_hold` / `blood_fade` | 20 / 8 | Seconds a splatter stays, then fades. |
 | `blood_size_min` / `blood_size_max` | 0.8 / 1.6 | Splatter size range. |
 | `blood_colour` | `#ffffff` | Blood tint. |
@@ -123,7 +123,7 @@ Built-in images: `gib_0` to `gib_20`, `alien`, `warning`, `drip`, `beast`, `spid
 
 `GSFxBreak` makes splinters, shards, sparks or chunks and a crack sound when something breaks, by material: `glass`, `wood`, `metal`, `stone`, `plastic` (map names such as `GLASS` or `WOOD_CRATE` map onto them). Connect what breaks (a `GSPropDamage.broken`, a `GSMapGlass.broken`, a `GSMapBreakable` hook) to `burst(material, at, normal, size)`. It returns the effect, or null with `last_refusal` set. It uses CPU particles, so it runs in the browser.
 
-`GSFxBreakConfig` (`GS_FX_BREAK_*`, `--break-*`): `enabled` on, `scale` 1.0, `max_particles` 64, `max_live` 12, `light_scale` 0.5 (mobile and web), `sounds` on, `volume_db` 0, `pool` on, `pool_max_idle` 0 (unlimited).
+`GSFxBreakConfig` (`GS_FX_BREAK_*`, `--break-*`): `enabled` on, `scale` 1.0, `max_particles` 64, `max_live` 12 (0 = unlimited), `light_scale` 0.5 (mobile and web), `sounds` on, `volume_db` 0, `pool` on, `pool_max_idle` 0 (unlimited).
 
 A finished burst is parked hidden and the next `burst()` re-arms it, so do not keep the returned node past the effect. `--break-pool 0` falls back to building and freeing a node per burst. `built` counts nodes made, `idle_count()` the parked ones, `park_all()` ends every live burst now, and `clear_pool()` frees the parked ones.
 

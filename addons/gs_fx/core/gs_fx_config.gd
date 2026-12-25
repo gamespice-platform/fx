@@ -39,7 +39,8 @@ extends GSConfig
 @export var penetration_decals: bool = true
 
 ## How many spawned effects may exist at once, across every id.
-@export_range(1, 4096, 1) var max_instances: int = 256
+## 0 = unlimited.
+@export_range(0, 4096, 1, "or_greater") var max_instances: int = 256
 
 ## Most retired instances kept per scene for reuse by a [member GSFxDef.pooled] effect
 ## (`GS_FX_POOL_PER_SCENE`, `--fx-pool-per-scene`). 0 frees every retired effect and instances

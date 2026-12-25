@@ -5,7 +5,7 @@ extends Node
 ## a pool that stays bounded, config layering. Looks: break_demo.tscn.
 
 const SECTIONS := 9
-const CHECKS := 61
+const CHECKS := 62
 
 var _passed := 0
 var _failed := 0
@@ -101,6 +101,8 @@ func _caps() -> void:
 	b.burst("wood", Vector3.ZERO)
 	_check(b.live_count() == 3, "three live")
 	_check(b.burst("wood", Vector3.ZERO) == null and b.last_refusal == "too many live", "the fourth is refused")
+	b.config.max_live = 0
+	_check(b.burst("wood", Vector3.ZERO) != null, "max_live 0 is unlimited")
 	b.queue_free()
 
 
