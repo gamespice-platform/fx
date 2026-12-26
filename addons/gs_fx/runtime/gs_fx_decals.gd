@@ -21,6 +21,7 @@ var _free: Array[Node3D] = []
 var _static: Dictionary = {}
 var _anon_static := 0
 var _tint := Color.WHITE
+var _sweep: Object = GSFxSweep.of(self, GSFxDecals)
 
 
 func _init() -> void:
@@ -153,8 +154,16 @@ func clear_blood() -> void:
 
 
 ## Ages the blood: holds, then fades, then returns the node to the pool.
+# native-twin: GSSimFxSweep.age
 func advance(delta: float) -> void:
-	if config.blood_hold <= 0.0:
+	if config.blood_hold <= 0.0 or _blood.is_empty():
+		return
+	if _sweep != null:
+		var done: PackedInt32Array = _sweep.call(&"age", _blood, delta, config.blood_hold, config.blood_fade)  # perf-lint: allow dynamic_call one call for the whole list
+		for k in range(done.size() - 1, -1, -1):
+			var gone: Node3D = _blood[done[k]]["node"]
+			_blood.remove_at(done[k])
+			_retire(gone)
 		return
 	var i := 0
 	while i < _blood.size():

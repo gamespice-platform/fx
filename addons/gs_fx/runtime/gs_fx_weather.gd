@@ -68,6 +68,7 @@ var definition: GSFxWeatherDef = null
 var _mmi: MultiMeshInstance3D = null
 var _material: ShaderMaterial = null
 var _render: bool = false
+var _sweep: Object = GSFxSweep.of(self, GSFxWeather)
 var _dirty: bool = true
 var _clock: float = 0.0
 var _gust := Vector3.ZERO
@@ -257,21 +258,8 @@ func advance(delta: float, viewer: Vector3) -> void:
 		_material.set_shader_parameter("drift", _drift)
 	if viewer != _last_viewer:
 		_last_viewer = viewer
-		var region := AABB(viewer - _box * 0.5, _box)
-		var picked: Array[AABB] = []
 		if not definition.volumes.is_empty():
-			picked = select_volumes(definition.volumes, region, viewer)
-			_active = picked.size()
-			var lo := PackedVector3Array()
-			var hi := PackedVector3Array()
-			lo.resize(MAX_ACTIVE)
-			hi.resize(MAX_ACTIVE)
-			for i in range(picked.size()):
-				lo[i] = picked[i].position
-				hi[i] = picked[i].end
-			_material.set_shader_parameter("vol_count", picked.size())
-			_material.set_shader_parameter("vol_min", lo)
-			_material.set_shader_parameter("vol_max", hi)
+			_active = _pick(AABB(viewer - _box * 0.5, _box), viewer)
 		else:
 			_active = -1
 			_material.set_shader_parameter("vol_count", 0)
@@ -294,8 +282,30 @@ func describe() -> String:
 	]
 
 
+## Tells the shader the volumes that reach into [param region]; how many.
+# native-twin: GSSimFxSweep.select
+func _pick(region: AABB, viewer: Vector3) -> int:
+	if _sweep != null:
+		return _sweep.call(&"select", definition.volumes, region, viewer, MAX_ACTIVE, _material)  # perf-lint: allow dynamic_call one call for the whole list
+	var picked := select_volumes(definition.volumes, region, viewer)
+	var lo := PackedVector3Array()
+	var hi := PackedVector3Array()
+	lo.resize(MAX_ACTIVE)
+	hi.resize(MAX_ACTIVE)
+	for i in range(picked.size()):
+		lo[i] = picked[i].position
+		hi[i] = picked[i].end
+	_material.set_shader_parameter("vol_count", picked.size())
+	_material.set_shader_parameter("vol_min", lo)
+	_material.set_shader_parameter("vol_max", hi)
+	return picked.size()
+
+
+# native-twin: GSSimFxSweep.inside
 func _update_inside(viewer: Vector3) -> void:
-	var now := definition.volumes.is_empty() or inside_any(definition.volumes, viewer)
+	var now := definition.volumes.is_empty()
+	if not now:
+		now = _sweep.call(&"inside", definition.volumes, viewer) if _sweep != null else inside_any(definition.volumes, viewer)  # perf-lint: allow dynamic_call one call for the whole list
 	if now != inside:
 		inside = now
 		audible_changed.emit(definition.sound, inside)
