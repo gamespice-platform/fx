@@ -28,5 +28,6 @@ extends RefCounted
 # 20: GSMuzzleFlash.warm_items(): the flash scenes' meshes and materials (particle process and draw passes) for a loading-cover warm-up.
 # 21: GSFxFire, GSFxSurface, GSFxArcs, GSFxSparks, GSFxScreenStun, GSFxScreenTunnel and GSFxNoise: fire, pools, lightning, sparks and the stun and rush screens.
 # 22: GSFxGraphics.texture_bias() and texture_blur, GSFxRenderConfig.texture_blur: how much the low and medium texture qualities blur.
-const LEVEL := 22
+# 23: GSFxTextureTiers: model textures by `texture_quality`, live, higher tiers fetched as packs on demand.
+const LEVEL := 23
 const OLDEST := 1
