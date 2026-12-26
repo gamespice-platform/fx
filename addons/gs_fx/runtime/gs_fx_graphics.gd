@@ -62,6 +62,13 @@ void fragment() {
 ## `texture_blur` sets it; the ultra tier's sharpening is not scaled.
 static var texture_blur: float = 1.0
 
+## GameSpice Sim's filter of the nodes entering the tree, found by name; without it [method _wants] is asked of every node.
+const WATCH_CLASS := &"GSSimTreeWatch"
+## [method _wants] as engine classes.
+const WANTED: PackedStringArray = ["GeometryInstance3D", "Light3D", "WorldEnvironment", "ReflectionProbe", "GPUParticles2D"]
+## Off: the script filters every node (the parity suite).
+static var native := true
+
 ## Emitted after every apply with [method describe]'s dictionary.
 signal applied(state: Dictionary)
 
@@ -77,6 +84,8 @@ var base_mip_bias: float = 0.0
 var dyn_scale: float = 1.0
 var dyn_prop_share: float = 1.0
 
+## The native watch of the tree; null while `node_added` is connected instead.
+var _watch: Object
 var _store: Object
 var _pending: Array = []
 var _tracked: Array = []
@@ -92,12 +101,22 @@ var _regex := RegEx.create_from_string(DETAIL_NAME)
 
 
 func _ready() -> void:
-	get_tree().node_added.connect(_on_node_added)
-	_scan(get_tree().root)
+	# A subclass may have its own idea of what to follow, so only the stock script is watched for natively.
+	if native and get_script() == GSFxGraphics and ClassDB.class_exists(WATCH_CLASS):
+		_watch = ClassDB.instantiate(WATCH_CLASS)
+		var none := PackedStringArray()
+		_watch.call(&"watch", get_tree(), WANTED, none, none, _queue, Callable())
+		_watch.call(&"scan", get_tree().root, _track)
+	else:
+		get_tree().node_added.connect(_on_node_added)
+		_scan(get_tree().root)
 	apply()
 
 
 func _exit_tree() -> void:
+	if _watch != null:
+		_watch.call(&"stop")
+		_watch = null
 	var tree := get_tree()
 	if tree != null and tree.node_added.is_connected(_on_node_added):
 		tree.node_added.disconnect(_on_node_added)
@@ -211,9 +230,13 @@ func _apply_shadow_atlas(vp: Viewport) -> void:
 
 func _on_node_added(n: Node) -> void:
 	if _wants(n):
-		if _pending.is_empty():
-			_flush.call_deferred()
-		_pending.append(weakref(n))
+		_queue(n)
+
+
+func _queue(n: Node) -> void:
+	if _pending.is_empty():
+		_flush.call_deferred()  # perf-lint: allow dynamic_call once a frame, for the first node queued
+	_pending.append(weakref(n))
 
 
 func _flush() -> void:
@@ -232,6 +255,7 @@ func _scan(root: Node) -> void:
 		_scan(c)
 
 
+# native-twin: GSSimTreeWatch.watch
 static func _wants(n: Node) -> bool:
 	return n is GeometryInstance3D or n is Light3D or n is WorldEnvironment or n is ReflectionProbe or n is GPUParticles2D
 
