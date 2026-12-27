@@ -221,7 +221,7 @@ static func _apply_all() -> void:
 
 static func _want(path: String, material: BaseMaterial3D, slot: StringName, original: Texture2D) -> void:
 	if not _waiting.has(path):
-		_waiting[path] = []
+		_waiting[path] = []  # perf-lint: allow alloc once per path, on a tier change
 		_queue.append(path)
 		_total += 1
 	_waiting[path].append([weakref(material), slot, original])  # perf-lint: allow alloc once per slot, on a tier change
@@ -255,7 +255,7 @@ static func _poll() -> void:
 
 
 static func _hand_out(path: String, texture: Texture2D) -> void:
-	var slots: Array = _waiting.get(path, [])  # perf-lint: allow untyped_array the triples of one path
+	var slots: Array = _waiting.get(path, [])  # perf-lint: allow all the triples of one path, once per path on a tier change
 	_waiting.erase(path)
 	_done += 1
 	if texture == null:
