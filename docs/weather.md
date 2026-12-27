@@ -10,11 +10,23 @@ Instead there is one `MultiMeshInstance3D` of quads that never changes. The vert
 
 ## How volumes clip
 
-The shader receives up to `MAX_ACTIVE` (32) volumes as two uniform arrays. A flake whose centre is outside all of them gets zero alpha and a collapsed vertex. Near a volume's boundary alpha ramps over the last metre, so snow thins out at a mapper's edge rather than stopping on a line. There is no collision and no ray: the volume is the truth, which is what the mapper drew.
+The shader receives up to `MAX_ACTIVE` (32) volumes as two uniform arrays. A flake whose centre is outside all of them gets zero alpha and a collapsed vertex. Near a volume's boundary alpha ramps over the last metre, so snow thins out at a mapper's edge rather than stopping on a line. The volume is what the mapper drew; roofs inside it are found separately (below).
 
 The CPU tests the camera's box against the document's volumes whenever the camera moves (`select_volumes`, pure, tested headless) and sends only the overlapping ones, the nearest 32 if more. When none overlaps the instance is hidden and nothing is submitted. A document with no volumes is "everywhere around the camera".
 
 A flake is only drawn inside the camera box (28 by 18 by 28 m for snow, 24 by 20 by 24 for rain), so a volume is seen filled out to that distance and thins at its edge; a very large volume does not cost more.
+
+## Roofs
+
+`GSFxRoofMask` casts one ray down per cell over a 256 by 256 square around the camera (128 m at the default 0.5 m cell), `roof_rays_per_tick` at a time in `_physics_process`, and hands the heights to the shader as a texture. The shader discards whatever is below the height of its flake's column. Physics processing is off once the square is complete. When the camera is a quarter of the square from its middle it moves, keeping the cells it still covers. Before the first bake finishes nothing is masked; during a later one the old square stays in use.
+
+- A roof is collision on `roof_layers`. A mesh with no collision lets rain through, and invisible collision on those layers (a sky ceiling, a clip brush) stops it: put such bodies on another layer.
+- One height per column: under a bridge or an overhang is dry right down to the ground. Character and rigid bodies are ignored.
+- Call `rebake_roofs()` when the map's collision changes under a running weather.
+
+## Rain streaks
+
+A streak is held between 0.9 and 1.4 pixels wide whatever its distance, is at most 0.12 of its distance long (0.7 m at most), fades in from 0.6 to 4 m, and keeps `RAIN_ALPHA` of the document's alpha.
 
 ## Knobs
 
@@ -23,6 +35,7 @@ A flake is only drawn inside the camera box (28 by 18 by 28 m for snow, 24 by 20
 | Off, low, high | `GSFxWeather.quality`, or `GSFxConfig.weather_quality` through `apply_config()`. Low draws 30% of the flakes. |
 | Player density slider | `density_scale`, `GSFxConfig.weather_density`, multiplies the document's density |
 | Colour, wind, density | the document |
+| Roofs on or off, layers, cell, bake rate | `roof_mask`, `roof_layers`, `roof_cell`, `roof_rays_per_tick` |
 | Flake cap | `MAX_FLAKES` (8000) |
 
 ## Sound
@@ -36,5 +49,4 @@ GameSpice FX ships none. The document's `sound` is an id the game maps to its ow
 ## Known limits
 
 - The clock wraps at 600 s; the weather reshuffles once there, which is not visible in falling snow.
-- Flakes pass through anything between volume and camera visually only as far as the depth buffer allows: a roof inside a volume hides the flakes below it from outside, but flakes above it fall through it (no collision, by design). Draw the volume so its floor is the roof.
 - It does not splash, accumulate or wet anything.

@@ -8,6 +8,9 @@ extends Node3D
 ## xvfb-run -a godot --path . res://examples/weather_demo.tscn -- --shot /tmp/weather.png
 ## [/codeblock]
 ##
+## [code]--roof outdoor|indoor rain|snow[/code] before [code]--shot[/code] instead draws one weather
+## everywhere, with the camera beside or under a shelter that has collision.
+##
 ## Keys: Q cycles the quality (off, low, high), W/S move the camera forward and back.
 
 var _snow := GSFxWeather.new()
@@ -15,13 +18,19 @@ var _rain := GSFxWeather.new()
 var _cam := Camera3D.new()
 var _shot_path := ""
 var _frames := 0
+var _roof_view := ""
+var _roof_kind := "rain"
 
 
 func _ready() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	var args := OS.get_cmdline_user_args()
-	if args.size() >= 2 and args[0] == "--shot":
-		_shot_path = args[1]
+	var shot := args.find("--shot")
+	if shot >= 0 and shot + 1 < args.size():
+		_shot_path = args[shot + 1]
+	if args.size() >= 3 and args[0] == "--roof":
+		_roof_view = args[1]
+		_roof_kind = args[2]
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -51,6 +60,9 @@ func _ready() -> void:
 
 	add_child(_snow)
 	add_child(_rain)
+	if _roof_view != "":
+		_build_shelter()
+		return
 	var r1 := _snow.apply({"kind": "snow", "density": 1.5, "wind": [0.6, 0, 0], "volumes": [{"min": [-22, 0, -8], "max": [-6, 10, 8]}]})
 	var r2 := _rain.apply({"kind": "rain", "colour": [0.75, 0.85, 1.0, 0.6], "volumes": [{"min": [6, 0, -8], "max": [22, 10, 8]}]})
 	if not (r1.ok and r2.ok):
@@ -63,6 +75,44 @@ func _ready() -> void:
 	_cam.make_current()
 	print(_snow.describe())
 	print(_rain.describe())
+
+
+## A walled room open towards +z, or the same seen from outside, under rain or snow everywhere.
+func _build_shelter() -> void:
+	_block(Vector3(12, 0.3, 12), Vector3(0, 4, -2))
+	_block(Vector3(12, 4, 0.3), Vector3(0, 2, -8))
+	_block(Vector3(0.3, 4, 12), Vector3(-6, 2, -2))
+	_block(Vector3(0.3, 4, 12), Vector3(6, 2, -2))
+	_block(Vector3(80, 1, 60), Vector3(0, -0.5, 0))
+	var weather := _rain if _roof_kind == "rain" else _snow
+	weather.roof_rays_per_tick = 0
+	if not weather.apply({"kind": _roof_kind, "density": 1.5, "colour": [0.78, 0.84, 0.95, 0.7]}).ok:
+		push_error("weather demo: bad document")
+	_cam.fov = 85.0
+	_cam.position = Vector3(0, 1.7, 1) if _roof_view == "indoor" else Vector3(5, 2.5, 17)
+	add_child(_cam)
+	# Indoors, look out of the open side.
+	_cam.look_at(Vector3(0, 2.0, 30) if _roof_view == "indoor" else Vector3(0, 2.5, -2))
+	_cam.make_current()
+
+
+func _block(size: Vector3, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	var mesh := MeshInstance3D.new()
+	var cube := BoxMesh.new()
+	cube.size = size
+	mesh.mesh = cube
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.32, 0.3, 0.27) if size.y < 2.0 else Color(0.45, 0.36, 0.28)
+	mesh.material_override = mat
+	body.add_child(mesh)
+	body.position = at
+	add_child(body)
 
 
 func _post(at: Vector3, colour: Color) -> void:
@@ -81,7 +131,7 @@ func _process(delta: float) -> void:
 	_snow.advance(delta, _cam.global_position)
 	_rain.advance(delta, _cam.global_position)
 	_frames += 1
-	if _shot_path != "" and _frames == 90:
+	if _shot_path != "" and _frames == 120:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(_shot_path)
 		print("saved ", _shot_path)

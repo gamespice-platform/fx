@@ -10,10 +10,11 @@ extends Node3D
 ## except the camera and the clock, which is what makes it cheap enough for the Compatibility
 ## renderer in a browser (no compute, no threads, no transform feedback).
 ##
-## [b]Volumes instead of collision.[/b] A flake that is not inside one of the document's boxes is
-## collapsed in the vertex shader, so precipitation cannot appear under a roof the mapper left
-## outside the volume and no physics query is made. Flakes fade out over the last metre of a
-## volume rather than ending in a hard edge. The box around the camera is tested against the
+## [b]Volumes and roofs.[/b] A flake that is not inside one of the document's boxes is collapsed
+## in the vertex shader, and flakes fade out over the last metre of a volume rather than ending
+## in a hard edge. A roof inside a volume is found by [GSFxRoofMask]: a height map of the static
+## collision around the camera that the shader tests each flake against. It is baked with a few
+## rays a physics tick and then costs nothing until the camera has moved far. The box around the camera is tested against the
 ## volumes on the CPU, only the boxes it overlaps (the nearest [constant MAX_ACTIVE]) reach the
 ## shader, and when it overlaps none the node hides and costs nothing.
 ##
@@ -32,6 +33,7 @@ extends Node3D
 ## [/codeblock]
 
 const CHANNEL := "fx"
+const RoofMask := preload("res://addons/gs_fx/runtime/gs_fx_roof_mask.gd")
 
 ## What a game's settings drive. OFF draws nothing, LOW a third of the flakes, HIGH all of them.
 enum Quality { OFF, LOW, HIGH }
@@ -42,6 +44,9 @@ const MAX_ACTIVE := 32
 
 ## The most flakes one weather node will ever allocate.
 const MAX_FLAKES := 8000
+
+## How much of a document's colour alpha a rain streak keeps.
+const RAIN_ALPHA := 0.55
 
 ## Emitted when the camera moves into or out of a volume (or at once, for a document with none,
 ## when it is set up). [param sound] is the document's sound id, which the game maps to its own
@@ -60,6 +65,27 @@ signal audible_changed(sound: StringName, inside: bool)
 		density_scale = value
 		_dirty = true
 
+## Whether roofs stop the precipitation. Off draws it through them, as before API level 24.
+@export var roof_mask: bool = true:
+	set(value):
+		roof_mask = value
+		rebake_roofs()
+
+## The physics layers that count as a roof. Moving bodies never do.
+@export_flags_3d_physics var roof_layers: int = 1:
+	set(value):
+		roof_layers = value
+		rebake_roofs()
+
+## The side of one roof cell in metres.
+@export_range(0.25, 4.0, 0.05, "or_greater") var roof_cell: float = 0.5:
+	set(value):
+		roof_cell = maxf(value, 0.05)
+		rebake_roofs()
+
+## Rays cast per physics tick while the mask is baking; 0 casts them all at once.
+@export var roof_rays_per_tick: int = 512
+
 ## Whether the sound hook says "inside" right now.
 var inside: bool = false
 
@@ -77,6 +103,8 @@ var _flakes: int = 0
 var _active: int = 0
 var _box := Vector3(28, 18, 28)
 var _last_viewer := Vector3(INF, INF, INF)
+var _roofs: RoofMask = null
+var _roof_texture: ImageTexture = null
 
 const _SHADER := """
 shader_type spatial;
@@ -95,8 +123,12 @@ uniform float sway = 0.0;
 uniform int vol_count = 0;
 uniform vec3 vol_min[32];
 uniform vec3 vol_max[32];
+uniform sampler2D roof_map : filter_nearest, repeat_disable;
+uniform vec2 roof_origin = vec2(0.0);
+uniform float roof_size = 0.0;
 
 varying float a;
+varying float above_roof;
 
 float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
@@ -125,18 +157,37 @@ void vertex() {
 	float vert = clamp(min(local.y, box_size.y - local.y) / (box_size.y * 0.15), 0.0, 1.0);
 	a = tint.a * clamp(margin, 0.0, 1.0) * ring * vert;
 
-	vec3 c = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
-	if (streak > 0.0) {
-		vec3 dir = normalize((VIEW_MATRIX * vec4(normalize(fall + gust), 0.0)).xyz);
-		vec3 side = normalize(cross(dir, normalize(c)));
-		c += side * VERTEX.x * flake_size + dir * VERTEX.y * streak;
-	} else {
-		c += vec3(VERTEX.xy * flake_size, 0.0);
+	// The roof over (or the floor under) this flake, from the height map.
+	float roof = -1.0e9;
+	vec2 ruv = roof_size > 0.0 ? (w.xz - roof_origin) / roof_size : vec2(-1.0);
+	if (ruv.x >= 0.0 && ruv.y >= 0.0 && ruv.x < 1.0 && ruv.y < 1.0) {
+		roof = textureLod(roof_map, ruv, 0.0).r;
 	}
+
+	vec3 c = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
+	vec3 offset;
+	if (streak > 0.0) {
+		// Width in pixels, not metres: a drop by the lens stays a hairline and a far one does
+		// not flicker away. A streak widened past its real size is dimmed to match.
+		float d = max(length(c), 0.001);
+		float px = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+		float width = clamp(flake_size, px * 0.9, px * 1.4);
+		a *= clamp(flake_size / width, 0.6, 1.0) * smoothstep(0.6, 4.0, d);
+		vec3 dir = normalize((VIEW_MATRIX * vec4(normalize(fall + gust), 0.0)).xyz);
+		vec3 side = normalize(cross(dir, c / d));
+		offset = side * VERTEX.x * width + dir * VERTEX.y * min(streak, d * 0.12);
+	} else {
+		offset = vec3(VERTEX.xy * flake_size, 0.0);
+	}
+	c += offset;
+	above_roof = w.y + (INV_VIEW_MATRIX * vec4(offset, 0.0)).y - roof;
 	VERTEX = a > 0.0 ? c : vec3(0.0);
 }
 
 void fragment() {
+	if (above_roof < 0.0) {
+		discard;
+	}
 	float m;
 	if (streak > 0.0) {
 		m = (1.0 - abs(UV.x * 2.0 - 1.0)) * sin(UV.y * 3.14159);
@@ -185,6 +236,10 @@ static func flakes_for(kind: StringName, density: float, q: Quality) -> int:
 	return mini(int(n), MAX_FLAKES)
 
 
+func _ready() -> void:
+	set_physics_process(false)
+
+
 ## Reads a game's [GSFxConfig]: its weather tier and density slider.
 func apply_config(config: GSFxConfig) -> void:
 	quality = config.weather_quality as Quality
@@ -208,6 +263,7 @@ func setup(def: GSFxWeatherDef) -> void:
 	_dirty = true
 	_last_viewer = Vector3(INF, INF, INF)
 	inside = false
+	rebake_roofs()
 	if not _render:
 		GSLog.debug(CHANNEL, "weather kept, not drawn: no display", {"kind": def.kind})
 		return
@@ -216,13 +272,17 @@ func setup(def: GSFxWeatherDef) -> void:
 	var rain := def.kind == GSFxWeatherDef.RAIN
 	_box = Vector3(24, 20, 24) if rain else Vector3(28, 18, 28)
 	var fall := Vector3(0, -14.0 if rain else -1.6, 0) + def.wind
-	_material.set_shader_parameter("tint", def.colour)
+	# Rain is faint: a document's colour is the drop's colour, not how much of the view it takes.
+	var tint := def.colour
+	if rain:
+		tint.a *= RAIN_ALPHA
+	_material.set_shader_parameter("tint", tint)
 	_material.set_shader_parameter("box_size", _box)
 	_material.set_shader_parameter("fall", fall)
-	# A streak is as long as the drop falls in about a tenth of a second and wide enough to
-	# survive a chase camera 8 m away; 0.04 by 0.9 m was a hairline nobody saw in a play test.
-	_material.set_shader_parameter("flake_size", 0.055 if rain else 0.11)
-	_material.set_shader_parameter("streak", 1.6 if rain else 0.0)
+	# The rain sizes are upper bounds: the shader holds a streak to about a pixel wide and
+	# shortens one close to the camera.
+	_material.set_shader_parameter("flake_size", 0.012 if rain else 0.11)
+	_material.set_shader_parameter("streak", 0.7 if rain else 0.0)
 	_material.set_shader_parameter("sway", 0.0 if rain else 0.3)
 	_mmi.custom_aabb = AABB(-_box * 0.5 - Vector3.ONE, _box + Vector3.ONE * 2.0)
 
@@ -252,6 +312,8 @@ func advance(delta: float, viewer: Vector3) -> void:
 		_mmi.visible = false
 		return
 	_clock = fmod(_clock + delta, 600.0)
+	if roof_mask and (_roofs == null or _roofs.stale(viewer)):
+		_start_roofs(viewer)
 	if _gust != Vector3.ZERO or _drift != Vector3.ZERO:
 		# Integrated, not multiplied by the clock: a changing gust must not teleport every flake.
 		_drift = Vector3(fposmod(_drift.x + _gust.x * delta, _box.x), 0.0, fposmod(_drift.z + _gust.z * delta, _box.z))
@@ -280,6 +342,40 @@ func describe() -> String:
 		Quality.keys()[quality], _flakes,
 		"%d volumes near" % _active if _active >= 0 else "everywhere",
 	]
+
+
+## Forgets the roof mask, so it is baked again from the next [method advance]. Call it when the
+## map's collision changes under a running weather.
+func rebake_roofs() -> void:
+	_roofs = null
+	set_physics_process(false)
+	if _material != null:
+		_material.set_shader_parameter("roof_size", 0.0)
+
+
+func _start_roofs(viewer: Vector3) -> void:
+	if _roofs == null:
+		_roofs = RoofMask.new(roof_cell, roof_layers)
+	_roofs.start(viewer)
+	set_physics_process(true)
+
+
+# Runs only while a mask is baking.
+func _physics_process(_delta: float) -> void:
+	if _roofs == null or not is_inside_tree():
+		set_physics_process(false)
+		return
+	if not _roofs.step(get_world_3d().direct_space_state, roof_rays_per_tick):  # perf-lint: allow singleton_lookup once a tick
+		return
+	set_physics_process(false)
+	var image := _roofs.image()
+	if _roof_texture == null or _roof_texture.get_width() != image.get_width():
+		_roof_texture = ImageTexture.create_from_image(image)
+	else:
+		_roof_texture.update(image)
+	_material.set_shader_parameter("roof_map", _roof_texture)
+	_material.set_shader_parameter("roof_origin", _roofs.origin())
+	_material.set_shader_parameter("roof_size", _roofs.span())
 
 
 ## Tells the shader the volumes that reach into [param region]; how many.
@@ -335,6 +431,7 @@ func _build() -> void:
 	_mmi.top_level = true
 	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mmi)
+	set_physics_process(false)
 
 
 ## Metres from [param p] to the nearest point of [param box]; zero inside it.

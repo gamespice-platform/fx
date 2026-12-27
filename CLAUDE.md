@@ -10,7 +10,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 
 | Read | Before |
 | --- | --- |
-| [docs/weather.md](docs/weather.md) | touching `GSFxWeather`: why a shader and not particles, how volumes clip, the knobs |
+| [docs/weather.md](docs/weather.md) | touching `GSFxWeather`: why a shader and not particles, how volumes and roofs clip, the knobs |
 | [docs/design.md](docs/design.md) | changing anything: the invariant, the accessibility settings, how shake is computed, paths not scenes, explicit `advance()`, the pool, refusal reasons, the beacon, what is deliberately not here |
 
 ## Layout
@@ -26,6 +26,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `runtime/gs_fx_beacon.gd` | `GSFxBeacon`: ring, ripple, through-wall column and ping marking where somebody is |
 | `core/gs_fx_weather_def.gd` | `GSFxWeatherDef`: the weather document (`parse()` returns a `GSResult`) |
 | `runtime/gs_fx_weather.gd` | `GSFxWeather`: snow or rain in volumes around the camera, one shader-placed MultiMesh |
+| `runtime/gs_fx_roof_mask.gd` | `GSFxRoofMask`: roof heights around the camera, so precipitation stops at them |
 | `runtime/gs_fx_decals.gd` | `GSFxDecals`: pooled blood splatters (`splatter(pos, normal)`) and static decals from data (`place`, `place_all`); Decal nodes, or quads under Compatibility/web. Config: `core/gs_fx_decal_config.gd` (`GS_FX_DECAL_*`, `--decal-*`); art sliced by `runtime/gs_fx_decal_sheet.gd` from `art/` |
 | `runtime/gs_fx_beam.gd` | `GSFxBeam`: a glowing beam between two points; `zap(parent, from, to)` fades and frees itself, `hold(parent)` stays until `set_ends` stops being called. Used by game-zombie-zone's mutant |
 | `runtime/gs_fx_fire.gd`, `gs_fx_surface.gd`, `gs_fx_arcs.gd`, `gs_fx_sparks.gd`, `gs_fx_screen_stun.gd`, `gs_fx_screen_tunnel.gd`, `gs_fx_noise.gd` | `GSFxFire` (`area`, `line`, `engulf`, `trail`; `put_out`, `burn_for`; `density`), `GSFxSurface` (`acid`, `lava`; `drain`), `GSFxArcs` (`ball`, `shock`, `strike`), `GSFxSparks` (`burst`, `emitter`), `GSFxScreenStun.stun(strength, seconds)`, `GSFxScreenTunnel.set_rush(amount)`. All shader-animated, no per-frame script |

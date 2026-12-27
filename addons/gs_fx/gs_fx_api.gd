@@ -29,5 +29,6 @@ extends RefCounted
 # 21: GSFxFire, GSFxSurface, GSFxArcs, GSFxSparks, GSFxScreenStun, GSFxScreenTunnel and GSFxNoise: fire, pools, lightning, sparks and the stun and rush screens.
 # 22: GSFxGraphics.texture_bias() and texture_blur, GSFxRenderConfig.texture_blur: how much the low and medium texture qualities blur.
 # 23: GSFxTextureTiers: model textures by `texture_quality`, live, higher tiers fetched as packs on demand.
-const LEVEL := 23
+# 24: GSFxWeather.roof_mask, roof_layers, roof_cell, roof_rays_per_tick, rebake_roofs() and GSFxRoofMask: precipitation stops at roofs.
+const LEVEL := 24
 const OLDEST := 1
