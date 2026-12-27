@@ -33,5 +33,6 @@ extends RefCounted
 # 25: the roof mask is GameSpice Sim's GSSimRoofMask (no script twin); GSFxRoofMask is gone and
 # GSFxWeather.roof_rays_per_tick is now roof_budget_usec.
 # 26: GSFxTextureTiers.base_tiers, base_of() and busy(); tier textures load off the main thread.
-const LEVEL := 26
+# 27: GSFxTextureTiers.derived(): a runtime copy of a tiered texture follows the tier too.
+const LEVEL := 27
 const OLDEST := 1
