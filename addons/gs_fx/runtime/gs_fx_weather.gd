@@ -91,6 +91,10 @@ signal audible_changed(sound: StringName, inside: bool)
 ## Whether the sound hook says "inside" right now.
 var inside: bool = false
 
+## The Rust frame; null on a subclass (its overrides run), without the native library, or with
+## [member GSFxSweep.native] off.
+var _native: Object = _make_native()
+
 var definition: GSFxWeatherDef = null
 
 var _mmi: MultiMeshInstance3D = null
@@ -301,7 +305,11 @@ func gust() -> Vector3:
 
 
 ## Once a frame, with where the camera is. Moves nothing but the clock and the follow.
+# native-twin: GSSimFxWeather.advance
 func advance(delta: float, viewer: Vector3) -> void:
+	if _native != null:
+		_native.call("advance", self, delta, viewer)  # perf-lint: allow dynamic_call one call a frame into Rust
+		return
 	if definition == null:
 		return
 	_update_inside(viewer)
@@ -432,3 +440,10 @@ func _build() -> void:
 static func _distance_to(box: AABB, p: Vector3) -> float:
 	var nearest := p.clamp(box.position, box.end)
 	return nearest.distance_to(p)
+
+
+## Only the stock script gets one: a subclass may have its own idea of a frame.
+func _make_native() -> Object:
+	if GSFxSweep.native and get_script() == GSFxWeather and ClassDB.class_exists(&"GSSimFxWeather"):
+		return ClassDB.instantiate(&"GSSimFxWeather")
+	return null
