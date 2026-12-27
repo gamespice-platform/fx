@@ -176,24 +176,6 @@ func _test_weather() -> void:
 	_check(not GSFxWeatherDef.parse(bad).ok, "density out of range is refused")
 	_check(GSFxWeatherDef.parse({"kind": "rain"}).value.volumes.is_empty(), "no volumes means everywhere")
 
-	# Which volumes reach the shader.
-	var region := AABB(Vector3(5, 0, 0) - Vector3(14, 9, 14), Vector3(28, 18, 28))
-	var picked := GSFxWeather.select_volumes(def.volumes, region, Vector3(5, 0, 0))
-	_check(picked.size() == 1 and picked[0] == def.volumes[0], "only the volume the camera's box overlaps is picked")
-	_check(GSFxWeather.select_volumes(def.volumes, AABB(Vector3(100, 0, 100), Vector3(5, 5, 5)), Vector3(100, 0, 100)).is_empty(), "far from every volume, none is picked")
-	var many: Array[AABB] = []
-	for i in range(40):
-		many.append(AABB(Vector3(i, 0, 0), Vector3.ONE))
-	var capped := GSFxWeather.select_volumes(many, AABB(Vector3(-5, -5, -5), Vector3(100, 10, 10)), Vector3.ZERO)
-	_check(capped.size() == GSFxWeather.MAX_ACTIVE and capped[0] == many[0], "past the shader's limit the nearest are kept")
-	_check(GSFxWeather.inside_any(def.volumes, Vector3(0, 5, 0)) and not GSFxWeather.inside_any(def.volumes, Vector3(20, 5, 0)), "inside_any says where the camera is")
-
-	# Quality and density.
-	var high := GSFxWeather.flakes_for(&"snow", 1.0, GSFxWeather.Quality.HIGH)
-	var low := GSFxWeather.flakes_for(&"snow", 1.0, GSFxWeather.Quality.LOW)
-	_check(GSFxWeather.flakes_for(&"snow", 1.0, GSFxWeather.Quality.OFF) == 0 and low > 0 and low < high, "off draws none, low fewer than high")
-	_check(GSFxWeather.flakes_for(&"rain", 4.0, GSFxWeather.Quality.HIGH) <= GSFxWeather.MAX_FLAKES, "flakes are capped")
-
 	var cfg := GSFxConfig.new()
 	cfg.weather_quality = 1
 	cfg.weather_density = 0.5

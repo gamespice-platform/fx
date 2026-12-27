@@ -73,7 +73,7 @@ var flash_colour: Color = Color(0, 0, 0, 0)
 
 var _world: Node = null
 var _live: Array[Dictionary] = []
-var _sweep: Object = GSFxSweep.of(self, GSFxManager)
+var _sweep: RefCounted = GSNativeHooks.make(&"GSSimFxSweep", "effects are not taken away when their time is up")
 var _decals: Array[Dictionary] = []
 var _concurrent: Dictionary = {}
 var _budget_left := 0
@@ -150,16 +150,10 @@ func advance(delta: float) -> void:
 		flash_colour.a = maxf(0.0, flash_colour.a - fade)
 
 	var now := Time.get_ticks_msec()
-	if _sweep != null:
-		if not _live.is_empty():
-			var done: PackedInt32Array = _sweep.call(&"expired", _live, now)  # perf-lint: allow dynamic_call one call for the whole list
-			for i in done:
-				_retire(i)
-	else:
-		for i in range(_live.size() - 1, -1, -1):
-			var entry := _live[i]
-			if now >= int(entry["expires"]) or not is_instance_valid(entry["node"]):
-				_retire(i)
+	if _sweep != null and not _live.is_empty():
+		var done: PackedInt32Array = _sweep.call(&"expired", _live, now)  # perf-lint: allow dynamic_call one call for the whole list
+		for i in done:
+			_retire(i)
 
 	# A lowered cap applies from the next frame, not only at the next decal.
 	_trim_decals()

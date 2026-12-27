@@ -17,7 +17,7 @@ extends Node3D
 ## baked natively in a time budget a physics tick and then free until the camera has moved far.
 ## Without that native class there is no mask and roofs do not stop anything; there is no script
 ## twin. The box around the camera is tested against the
-## volumes on the CPU, only the boxes it overlaps (the nearest [constant MAX_ACTIVE]) reach the
+## volumes on the CPU, only the boxes it overlaps (the nearest 32) reach the
 ## shader, and when it overlaps none the node hides and costs nothing.
 ##
 ## [b]Purely visual and client side.[/b] It reads no simulation state and writes none. On a
@@ -39,13 +39,6 @@ const ROOF_CLASS := &"GSSimRoofMask"
 
 ## What a game's settings drive. OFF draws nothing, LOW a third of the flakes, HIGH all of them.
 enum Quality { OFF, LOW, HIGH }
-
-## Volumes handed to the shader at once. A uniform array is a fixed size, and thirty-two is more
-## than a camera's box ever overlaps on a map that used eighteen in total.
-const MAX_ACTIVE := 32
-
-## The most flakes one weather node will ever allocate.
-const MAX_FLAKES := 8000
 
 ## How much of a document's colour alpha a rain streak keeps.
 const RAIN_ALPHA := 0.55
@@ -91,16 +84,14 @@ signal audible_changed(sound: StringName, inside: bool)
 ## Whether the sound hook says "inside" right now.
 var inside: bool = false
 
-## The Rust frame; null on a subclass (its overrides run), without the native library, or with
-## [member GSFxSweep.native] off.
-var _native: Object = _make_native()
+## The whole frame. Null without the library: no weather is drawn and its sound never says inside.
+var _native: RefCounted = GSNativeHooks.make(&"GSSimFxWeather", "no weather is drawn")
 
 var definition: GSFxWeatherDef = null
 
 var _mmi: MultiMeshInstance3D = null
 var _material: ShaderMaterial = null
 var _render: bool = false
-var _sweep: Object = GSFxSweep.of(self, GSFxWeather)
 var _dirty: bool = true
 var _clock: float = 0.0
 var _gust := Vector3.ZERO
@@ -211,36 +202,6 @@ static func can_render() -> bool:
 	return not GSPlatform.is_headless()
 
 
-## The volumes of [param volumes] that touch [param region], the nearest [param cap] of them to
-## [param viewer] when more than that do. Pure, so it is tested without a renderer.
-static func select_volumes(volumes: Array[AABB], region: AABB, viewer: Vector3, cap: int = MAX_ACTIVE) -> Array[AABB]:
-	var hit: Array[AABB] = []
-	for v in volumes:
-		if v.intersects(region):
-			hit.append(v)
-	if hit.size() > cap:
-		hit.sort_custom(func(x: AABB, y: AABB) -> bool: return _distance_to(x, viewer) < _distance_to(y, viewer))
-		hit.resize(cap)
-	return hit
-
-
-## Whether [param point] is inside any of [param volumes].
-static func inside_any(volumes: Array[AABB], point: Vector3) -> bool:
-	for v in volumes:
-		if v.has_point(point):
-			return true
-	return false
-
-
-## How many flakes a document of [param kind] and [param density] draws at [param q].
-static func flakes_for(kind: StringName, density: float, q: Quality) -> int:
-	if q == Quality.OFF or density <= 0.0:
-		return 0
-	var base := 3000.0 if kind == GSFxWeatherDef.RAIN else 2500.0
-	var n := base * density * (0.3 if q == Quality.LOW else 1.0)
-	return mini(int(n), MAX_FLAKES)
-
-
 func _ready() -> void:
 	set_physics_process(false)
 
@@ -309,36 +270,6 @@ func gust() -> Vector3:
 func advance(delta: float, viewer: Vector3) -> void:
 	if _native != null:
 		_native.call("advance", self, delta, viewer)  # perf-lint: allow dynamic_call one call a frame into Rust
-		return
-	if definition == null:
-		return
-	_update_inside(viewer)
-	if not _render:
-		return
-	if _dirty:
-		_apply_quality()
-	if _flakes == 0:
-		_mmi.visible = false
-		return
-	_clock = fmod(_clock + delta, 600.0)
-	if roof_mask and (_roofs.call(&"stale", viewer) if _roofs != null else ClassDB.class_exists(ROOF_CLASS)):  # perf-lint: allow dynamic_call one native call a frame
-		_start_roofs(viewer)
-	if _gust != Vector3.ZERO or _drift != Vector3.ZERO:
-		# Integrated, not multiplied by the clock: a changing gust must not teleport every flake.
-		_drift = Vector3(fposmod(_drift.x + _gust.x * delta, _box.x), 0.0, fposmod(_drift.z + _gust.z * delta, _box.z))
-		_material.set_shader_parameter("drift", _drift)
-	if viewer != _last_viewer:
-		_last_viewer = viewer
-		if not definition.volumes.is_empty():
-			_active = _pick(AABB(viewer - _box * 0.5, _box), viewer)
-		else:
-			_active = -1
-			_material.set_shader_parameter("vol_count", 0)
-		_mmi.global_position = viewer
-		_material.set_shader_parameter("cam", viewer)
-	# Hidden when the camera's surroundings overlap no volume: nothing is submitted at all.
-	_mmi.visible = _active != 0
-	_material.set_shader_parameter("clock", _clock)
 
 
 ## One line for a console or a debug overlay.
@@ -381,42 +312,6 @@ func _physics_process(_delta: float) -> void:
 
 
 ## Tells the shader the volumes that reach into [param region]; how many.
-# native-twin: GSSimFxSweep.select
-func _pick(region: AABB, viewer: Vector3) -> int:
-	if _sweep != null:
-		return _sweep.call(&"select", definition.volumes, region, viewer, MAX_ACTIVE, _material)  # perf-lint: allow dynamic_call one call for the whole list
-	var picked := select_volumes(definition.volumes, region, viewer)
-	var lo := PackedVector3Array()
-	var hi := PackedVector3Array()
-	lo.resize(MAX_ACTIVE)
-	hi.resize(MAX_ACTIVE)
-	for i in range(picked.size()):
-		lo[i] = picked[i].position
-		hi[i] = picked[i].end
-	_material.set_shader_parameter("vol_count", picked.size())
-	_material.set_shader_parameter("vol_min", lo)
-	_material.set_shader_parameter("vol_max", hi)
-	return picked.size()
-
-
-# native-twin: GSSimFxSweep.inside
-func _update_inside(viewer: Vector3) -> void:
-	var now := definition.volumes.is_empty()
-	if not now:
-		now = _sweep.call(&"inside", definition.volumes, viewer) if _sweep != null else inside_any(definition.volumes, viewer)  # perf-lint: allow dynamic_call one call for the whole list
-	if now != inside:
-		inside = now
-		audible_changed.emit(definition.sound, inside)
-
-
-func _apply_quality() -> void:
-	_dirty = false
-	_flakes = flakes_for(definition.kind, definition.density * density_scale, quality)
-	_mmi.multimesh.instance_count = _flakes
-	_mmi.visible = _flakes > 0
-	_last_viewer = Vector3(INF, INF, INF)
-
-
 func _build() -> void:
 	var shader := Shader.new()
 	shader.code = _SHADER
@@ -434,16 +329,3 @@ func _build() -> void:
 	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mmi)
 	set_physics_process(false)
-
-
-## Metres from [param p] to the nearest point of [param box]; zero inside it.
-static func _distance_to(box: AABB, p: Vector3) -> float:
-	var nearest := p.clamp(box.position, box.end)
-	return nearest.distance_to(p)
-
-
-## Only the stock script gets one: a subclass may have its own idea of a frame.
-func _make_native() -> Object:
-	if GSFxSweep.native and get_script() == GSFxWeather and ClassDB.class_exists(&"GSSimFxWeather"):
-		return ClassDB.instantiate(&"GSSimFxWeather")
-	return null

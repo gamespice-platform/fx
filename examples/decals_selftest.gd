@@ -116,56 +116,8 @@ func _fade() -> void:
 
 
 func _sweeps() -> void:
-	_section("The native sweep keeps the script's blood and volumes")
-	if not ClassDB.class_exists(GSFxSweep.CLASS):
-		print("  (no native sweep here, both sides run the script)")
-	var steps: Array[String] = []
-	var picks: Array[Array] = []
-	var insides: Array[String] = []
-	var expired: Array[int] = []
-	for on: bool in [true, false]:
-		GSFxSweep.native = on
-		steps.append(_blood_steps())
-		var w := GSFxWeather.new()
-		w._material = ShaderMaterial.new()
-		w.definition = GSFxWeatherDef.new()
-		for i in range(60):
-			w.definition.volumes.append(AABB(Vector3(i * 1.7, 0, (i * 7) % 5), Vector3(2, 6, 3)))
-		var row: Array = []
-		var seen := ""
-		for x: float in [0.0, 31.3, 55.5, 300.0]:
-			row.append(w._pick(AABB(Vector3(x - 40.0, -3, -6), Vector3(80, 12, 12)), Vector3(x, 1, 0.3)))
-			for key: String in ["vol_count", "vol_min", "vol_max"]:
-				row.append(w._material.get_shader_parameter(key))
-			w._update_inside(Vector3(x, 1, 1))
-			seen += str(w.inside)
-		picks.append(row)
-		insides.append(seen)
-		w.free()
-		expired.append(_live_left())
-	GSFxSweep.native = true
-	_check(steps[0] == steps[1], "blood ages, fades and leaves on the same step")
-	_check(picks[0] == picks[1], "the shader is told the same volumes")
-	_check(insides[0] == insides[1], "the camera is inside the same volumes")
-	_check(expired == [1, 1], "an effect whose time is up or whose node is gone leaves, the other stays")
-
-
-## What sixteen steps leave of eight splatters of different ages.
-func _blood_steps() -> String:
-	var cfg := GSFxDecalConfig.new()
-	cfg.blood_hold = 1.0
-	cfg.blood_fade = 0.7
-	var d := _make(cfg)
-	var out := ""
-	for i in range(16):
-		if i < 8:
-			d.splatter(Vector3(i, 0, 0), Vector3.UP)
-		d.advance(0.13)
-		out += "%d:" % d.blood_count()
-		for n in range(d.blood_count()):
-			out += "%.9f," % d.blood_alpha(n)
-	d.free()
-	return out
+	_section("The sweep takes what is over")
+	_check(_live_left() == 1, "an effect whose time is up or whose node is gone leaves, the other stays")
 
 
 func _live_left() -> int:

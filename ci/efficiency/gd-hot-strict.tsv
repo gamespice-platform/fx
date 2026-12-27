@@ -15,7 +15,5 @@ addons/gs_fx/core/gs_fx_weather_def.gd::_box::unported_gdscript	18
 addons/gs_fx/core/gs_fx_weather_def.gd::_colour::unported_gdscript	10
 addons/gs_fx/core/gs_fx_weather_def.gd::_vec3::unported_gdscript	6
 addons/gs_fx/core/gs_fx_weather_def.gd::parse::unported_gdscript	38
-addons/gs_fx/runtime/gs_fx_decals.gd::advance::unported_gdscript	21
 addons/gs_fx/runtime/gs_fx_graphics.gd::_wants::unported_gdscript	1
-addons/gs_fx/runtime/gs_fx_manager.gd::advance::unported_gdscript	19
-addons/gs_fx/runtime/gs_fx_weather.gd::_pick::unported_gdscript	14
+addons/gs_fx/runtime/gs_fx_manager.gd::advance::unported_gdscript	13

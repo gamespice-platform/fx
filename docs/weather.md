@@ -10,9 +10,9 @@ Instead there is one `MultiMeshInstance3D` of quads that never changes. The vert
 
 ## How volumes clip
 
-The shader receives up to `MAX_ACTIVE` (32) volumes as two uniform arrays. A flake whose centre is outside all of them gets zero alpha and a collapsed vertex. Near a volume's boundary alpha ramps over the last metre, so snow thins out at a mapper's edge rather than stopping on a line. The volume is what the mapper drew; roofs inside it are found separately (below).
+The shader receives up to 32 volumes as two uniform arrays. A flake whose centre is outside all of them gets zero alpha and a collapsed vertex. Near a volume's boundary alpha ramps over the last metre, so snow thins out at a mapper's edge rather than stopping on a line. The volume is what the mapper drew; roofs inside it are found separately (below).
 
-The CPU tests the camera's box against the document's volumes whenever the camera moves (`select_volumes`, pure, tested headless) and sends only the overlapping ones, the nearest 32 if more. When none overlaps the instance is hidden and nothing is submitted. A document with no volumes is "everywhere around the camera".
+The CPU tests the camera's box against the document's volumes whenever the camera moves (in Rust, GameSpice Sim's `GSSimFxWeather`; without that library no weather is drawn) and sends only the overlapping ones, the nearest 32 if more. When none overlaps the instance is hidden and nothing is submitted. A document with no volumes is "everywhere around the camera".
 
 A flake is only drawn inside the camera box (28 by 18 by 28 m for snow, 24 by 20 by 24 for rain), so a volume is seen filled out to that distance and thins at its edge; a very large volume does not cost more.
 
@@ -38,7 +38,7 @@ A streak is held between 0.9 and 1.4 pixels wide whatever its distance, is at mo
 | Player density slider | `density_scale`, `GSFxConfig.weather_density`, multiplies the document's density |
 | Colour, wind, density | the document |
 | Roofs on or off, layers, cell, bake budget | `roof_mask`, `roof_layers`, `roof_cell`, `roof_budget_usec` |
-| Flake cap | `MAX_FLAKES` (8000) |
+| Flake cap | 8000, in `GSSimFxWeather` |
 
 ## Sound
 

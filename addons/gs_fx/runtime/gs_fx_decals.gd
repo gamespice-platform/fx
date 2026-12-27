@@ -15,13 +15,11 @@ var config := GSFxDecalConfig.new()
 var _rng := RandomNumberGenerator.new()
 var _blood_root := Node3D.new()
 var _static_root := Node3D.new()
-## Live splatters, oldest first: {node, age}.
-var _blood: Array[Dictionary] = []
-var _free: Array[Node3D] = []
 var _static: Dictionary = {}
 var _anon_static := 0
 var _tint := Color.WHITE
-var _sweep: Object = GSFxSweep.of(self, GSFxDecals)
+## The blood: every mark, its age and its pool (GameSpice Sim's GSSimFxBloodPool). Null without the library: no blood is drawn.
+var _pool: RefCounted = GSNativeHooks.make(&"GSSimFxBloodPool", "no blood is drawn")
 
 
 func _init() -> void:
@@ -29,6 +27,8 @@ func _init() -> void:
 	_static_root.name = "Static"
 	add_child(_blood_root)
 	add_child(_static_root)
+	if _pool != null:
+		_pool.call(&"setup", _blood_root, _rng, _make_node, _blood_art)  # perf-lint: allow dynamic_call optional native class, once
 	apply_config(config)
 
 
@@ -44,9 +44,8 @@ func apply_config(cfg: GSFxDecalConfig) -> void:
 	config = cfg
 	_rng.seed = cfg.seed_value if cfg.seed_value != 0 else int(Time.get_ticks_usec())
 	_tint = Color.html(cfg.blood_colour) if Color.html_is_valid(cfg.blood_colour) else Color.WHITE
-	if not cfg.gore:
-		clear_blood()
-	_trim()
+	if _pool != null:
+		_pool.call(&"configure", cfg, _tint, cfg.effective_blood_cap() if cfg.gore else 0)  # perf-lint: allow dynamic_call optional native class, once a settings change
 	_static_root.visible = cfg.quality > 0
 
 
@@ -62,31 +61,24 @@ func uses_decal_nodes() -> bool:
 
 ## Spawns one blood splatter at a hit. [param size_scale] multiplies the random width; [param frame]
 ## picks the texture (negative is random; frames past the sixth are the extra splats). Returns the node, or null when gore or quality is off.
+# native-twin: GSSimFxBloodPool.splatter
 func splatter(position: Vector3, normal: Vector3, size_scale: float = 1.0, frame: int = -1) -> Node3D:
-	var cap := config.effective_blood_cap()
-	if not config.gore or cap <= 0:
-		return null
-	var frames := GSFxDecalSheet.blood_frames()
-	if frames.is_empty():
-		GSLog.warn(CHANNEL, "blood art missing")
-		return null
-	if config.extra_blood:
-		frames = frames + GSFxDecalSheet.splat_frames()
-	_trim()
-	var node: Node3D
-	if _blood.size() >= cap:
-		node = _blood.pop_front()["node"]
-	elif not _free.is_empty():
-		node = _free.pop_back()
-	else:
-		node = _make_node()
-		_blood_root.add_child(node)
-	var f := frame if frame >= 0 else _rng.randi() % frames.size()
-	var w := _rng.randf_range(config.blood_size_min, config.blood_size_max) * size_scale
-	_configure(node, frames[f % frames.size()], position, normal, Vector2(w, w), _rng.randf() * 360.0, _tint, 1.0)
-	node.visible = true
-	_blood.append({"node": node, "age": 0.0})
-	return node
+	return _pool.call(&"splatter", position, normal, size_scale, frame) if _pool != null else null  # perf-lint: allow dynamic_call optional native class, one call a mark
+
+
+## A splatter where a ray from [param origin] along [param direction] lands, or null if it hits nothing within [param reach].
+# native-twin: GSSimFxBloodPool.splat_ray
+func splatter_ray(world: World3D, origin: Vector3, direction: Vector3, reach: float, mask: int, size_scale: float = 1.0) -> Node3D:
+	return _pool.call(&"splat_ray", world, origin, direction, reach, mask, size_scale) if _pool != null and world != null else null  # perf-lint: allow dynamic_call optional native class, one call a ray
+
+
+## [param count] rays fanned inside a cone of [param spread] radians, each drawing a splatter where it lands. Returns those drawn.
+# native-twin: GSSimFxBloodPool.splat_burst
+func splatter_burst(world: World3D, origin: Vector3, direction: Vector3, count: int, spread: float, reach: float, mask: int, size_scale: float = 1.0) -> Array[Node3D]:
+	var drawn: Array[Node3D]
+	if _pool != null and world != null:
+		drawn = _pool.call(&"splat_burst", world, origin, direction, count, spread, reach, mask, size_scale)  # perf-lint: allow dynamic_call optional native class, one call a burst
+	return drawn
 
 
 ## Validates and places one static decal from a document, a [GSResult] holding its node.
@@ -148,39 +140,19 @@ func clear_static() -> void:
 
 
 func clear_blood() -> void:
-	for e in _blood:
-		_retire(e["node"])
-	_blood.clear()
+	if _pool != null:
+		_pool.call(&"clear")  # perf-lint: allow dynamic_call optional native class, once a clear
 
 
 ## Ages the blood: holds, then fades, then returns the node to the pool.
-# native-twin: GSSimFxSweep.age
+# native-twin: GSSimFxBloodPool.advance
 func advance(delta: float) -> void:
-	if config.blood_hold <= 0.0 or _blood.is_empty():
-		return
-	if _sweep != null:
-		var done: PackedInt32Array = _sweep.call(&"age", _blood, delta, config.blood_hold, config.blood_fade)  # perf-lint: allow dynamic_call one call for the whole list
-		for k in range(done.size() - 1, -1, -1):
-			var gone: Node3D = _blood[done[k]]["node"]
-			_blood.remove_at(done[k])
-			_retire(gone)
-		return
-	var i := 0
-	while i < _blood.size():
-		var e: Dictionary = _blood[i]
-		e["age"] = float(e["age"]) + delta
-		var over: float = float(e["age"]) - config.blood_hold
-		if over >= config.blood_fade:
-			_blood.remove_at(i)
-			_retire(e["node"])
-			continue
-		if over > 0.0:
-			_set_alpha(e["node"], 1.0 - over / maxf(config.blood_fade, 0.001))
-		i += 1
+	if _pool != null:
+		_pool.call(&"advance", delta)  # perf-lint: allow dynamic_call optional native class, one call a frame
 
 
 func blood_count() -> int:
-	return _blood.size()
+	return _pool.call(&"count") if _pool != null else 0  # perf-lint: allow dynamic_call optional native class, tests and describe
 
 
 func static_count() -> int:
@@ -189,29 +161,29 @@ func static_count() -> int:
 
 ## Nodes held in the pool, live and idle.
 func pool_size() -> int:
-	return _blood.size() + _free.size()
+	return _pool.call(&"pool_size") if _pool != null else 0  # perf-lint: allow dynamic_call optional native class, tests and describe
 
 
 ## Alpha (0 to 1) of the n-th oldest live splatter, for tests and tools.
 func blood_alpha(n: int) -> float:
-	return _alpha_of(_blood[n]["node"])
+	return _pool.call(&"alpha", n) if _pool != null else 0.0  # perf-lint: allow dynamic_call optional native class, tests only
 
 
 func describe() -> String:
 	return "GSFxDecals: %d blood (cap %d), %d static, %s, gore %s, quality %d" % [
-		_blood.size(), config.effective_blood_cap(), _static.size(),
+		blood_count(), config.effective_blood_cap(), _static.size(),
 		"Decal nodes" if uses_decal_nodes() else "quads", "on" if config.gore else "off", config.quality]
 
 
-func _trim() -> void:
-	var cap := config.effective_blood_cap()
-	while _blood.size() > cap:
-		_retire(_blood.pop_front()["node"])
-
-
-func _retire(node: Node3D) -> void:
-	node.visible = false
-	_free.append(node)
+## The pictures blood is drawn with, asked for by the pool with the first mark after a settings change.
+# hot-script: hook the art the native pool asks for, once a settings change
+func _blood_art() -> Array[Texture2D]:
+	var frames := GSFxDecalSheet.blood_frames()
+	if frames.is_empty():
+		GSLog.warn(CHANNEL, "blood art missing")
+	elif config.extra_blood:
+		frames = frames + GSFxDecalSheet.splat_frames()
+	return frames
 
 
 func _make_node() -> Node3D:
@@ -260,19 +232,6 @@ func _configure(node: Node3D, tex: Texture2D, pos: Vector3, normal: Vector3, siz
 		var mat := node.material_override as StandardMaterial3D
 		mat.albedo_texture = tex
 		mat.albedo_color = Color(colour.r, colour.g, colour.b, colour.a * opacity)
-
-
-func _set_alpha(node: Node3D, a: float) -> void:
-	if node is Decal:
-		node.modulate.a = a
-	else:
-		(node.material_override as StandardMaterial3D).albedo_color.a = a
-
-
-func _alpha_of(node: Node3D) -> float:
-	if node is Decal:
-		return node.modulate.a
-	return (node.material_override as StandardMaterial3D).albedo_color.a
 
 
 const _KEYS := ["id", "image", "position", "normal", "width", "roll", "colour", "opacity"]
