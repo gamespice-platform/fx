@@ -111,7 +111,11 @@ static func path_for(original: String) -> String:
 		return original
 	var root := original.substr(0, at)
 	var rel := original.substr(at + 8)
+	# At or below the base tier a missing file means the texture is already that small: never draw a smaller one.
+	var floor_at := TIERS.find(wanted) if TIERS.find(wanted) <= TIERS.find(base_tier) else 0
 	for tier: String in nearest(wanted):
+		if TIERS.find(tier) < floor_at:
+			continue
 		for mount: String in _mounts.get(tier, PackedStringArray()):  # perf-lint: allow alloc once per texture, on a tier change
 			var packed := mount.path_join(root.get_file()).path_join(rel)
 			if ResourceLoader.exists(packed):

@@ -77,6 +77,16 @@ func _ready() -> void:
 		Tiers.path_for("res://addons/x/assets/a.jpg") == "res://addons/x/assets/a.jpg")
 
 	Tiers.reset()
+	DirAccess.make_dir_recursive_absolute("user://tier_test/low_only/tiers/low")
+	var small := "user://tier_test/low_only/tiers/low/a.tres"
+	ResourceSaver.save(Resource.new(), small)
+	var original := "user://tier_test/low_only/assets/a.tres"
+	Tiers.set_quality("low")
+	_check("low draws the low file", Tiers.path_for(original) == small)
+	Tiers.set_quality("medium")
+	_check("medium never drops to the low file", Tiers.path_for(original) == original)
+
+	Tiers.reset()
 	store.free()
 	print("%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
