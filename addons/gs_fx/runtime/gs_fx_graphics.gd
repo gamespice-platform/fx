@@ -35,10 +35,10 @@ const SHADOW_LEVELS := {
 }
 ## Particle quality 0..3 -> share of each emitter's particles. Never zero: smoke can be gameplay.
 const PARTICLE_RATIO := [0.25, 0.5, 0.75, 1.0]
-## Texture quality 0..3 -> mip bias added to the player's own (Forward+ and Mobile only: Compatibility has no mip bias).
+## Texture quality setting value 0..4 (4 is Very High, between High and Ultra: the order is 0,1,2,4,3) -> mip bias added to the player's own (Forward+ and Mobile only: Compatibility has no mip bias).
 ## It is one bias for the whole view, guns included, so it stays small: 1.5 and 0.75 halved a held gun's detail. The video memory a
 ## low quality saves comes from capping the art (GSMapTextureTier), not from this.
-const TEXTURE_BIAS := [0.5, 0.25, 0.0, -0.25]
+const TEXTURE_BIAS := [0.5, 0.25, 0.0, -0.25, -0.125]
 ## Names a MultiMesh of foliage or detail goes by, besides the `gs_detail` group.
 const DETAIL_NAME := "(?i)(grass|foliage|plant|flower|bush|detail|clutter|weed|fern|leaves)"
 ## Nodes (and their children) in this group are never culled at the prop distance.
@@ -190,9 +190,9 @@ func apply_mip_bias(vp: Viewport) -> void:
 		vp.texture_mipmap_bias = base_mip_bias + texture_bias(int(values[&"texture_quality"]))
 
 
-## The mip bias texture quality [param quality] (0..3) adds to the player's own. An art that must cancel the blur reads it here.
+## The mip bias texture quality [param quality] (0..4) adds to the player's own. An art that must cancel the blur reads it here.
 static func texture_bias(quality: int) -> float:
-	var bias: float = TEXTURE_BIAS[clampi(quality, 0, 3)]
+	var bias: float = TEXTURE_BIAS[clampi(quality, 0, TEXTURE_BIAS.size() - 1)]
 	return bias * maxf(texture_blur, 0.0) if bias > 0.0 else bias
 
 

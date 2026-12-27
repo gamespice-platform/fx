@@ -3,7 +3,7 @@ extends Node
 ## Headless checks for [GSFxRenderQuality]: platform picks, snapping, and what lands on a viewport.
 
 const SECTIONS := 4
-const CHECKS := 23
+const CHECKS := 24
 
 var _passed := 0
 var _failed := 0
@@ -96,6 +96,7 @@ func _texture_quality() -> void:
 	# The bias is the whole view's, guns included: over half a mip a rifle on low visibly loses its detail (gun_look_probe, Fatal Contact).
 	_check(GSFxGraphics.texture_bias(0) <= 0.5 and GSFxGraphics.texture_bias(1) <= 0.25, "low and medium blur by half a mip at most")
 	_check(is_zero_approx(GSFxGraphics.texture_bias(2)) and GSFxGraphics.texture_bias(3) < 0.0, "high is neutral and ultra sharper")
+	_check(GSFxGraphics.texture_bias(4) < 0.0 and GSFxGraphics.texture_bias(4) > GSFxGraphics.texture_bias(3), "very high (4) sits between high and ultra")
 	var c := GSFxRenderConfig.new()
 	c.texture_blur = 3.0
 	q.apply_config(c)
