@@ -12,9 +12,11 @@ extends Node3D
 ##
 ## [b]Volumes and roofs.[/b] A flake that is not inside one of the document's boxes is collapsed
 ## in the vertex shader, and flakes fade out over the last metre of a volume rather than ending
-## in a hard edge. A roof inside a volume is found by [GSFxRoofMask]: a height map of the static
-## collision around the camera that the shader tests each flake against. It is baked with a few
-## rays a physics tick and then costs nothing until the camera has moved far. The box around the camera is tested against the
+## in a hard edge. A roof inside a volume is found by GameSpice Sim's [code]GSSimRoofMask[/code]: a
+## height map of the static collision around the camera that the shader tests each flake against,
+## baked natively in a time budget a physics tick and then free until the camera has moved far.
+## Without that native class there is no mask and roofs do not stop anything; there is no script
+## twin. The box around the camera is tested against the
 ## volumes on the CPU, only the boxes it overlaps (the nearest [constant MAX_ACTIVE]) reach the
 ## shader, and when it overlaps none the node hides and costs nothing.
 ##
@@ -33,7 +35,7 @@ extends Node3D
 ## [/codeblock]
 
 const CHANNEL := "fx"
-const RoofMask := preload("res://addons/gs_fx/runtime/gs_fx_roof_mask.gd")
+const ROOF_CLASS := &"GSSimRoofMask"
 
 ## What a game's settings drive. OFF draws nothing, LOW a third of the flakes, HIGH all of them.
 enum Quality { OFF, LOW, HIGH }
@@ -83,8 +85,8 @@ signal audible_changed(sound: StringName, inside: bool)
 		roof_cell = maxf(value, 0.05)
 		rebake_roofs()
 
-## Rays cast per physics tick while the mask is baking; 0 casts them all at once.
-@export var roof_rays_per_tick: int = 512
+## Microseconds of a physics tick the mask's bake may take; 0 bakes it all at once.
+@export var roof_budget_usec: int = 1000
 
 ## Whether the sound hook says "inside" right now.
 var inside: bool = false
@@ -103,8 +105,7 @@ var _flakes: int = 0
 var _active: int = 0
 var _box := Vector3(28, 18, 28)
 var _last_viewer := Vector3(INF, INF, INF)
-var _roofs: RoofMask = null
-var _roof_texture: ImageTexture = null
+var _roofs: Object = null
 
 const _SHADER := """
 shader_type spatial;
@@ -312,7 +313,7 @@ func advance(delta: float, viewer: Vector3) -> void:
 		_mmi.visible = false
 		return
 	_clock = fmod(_clock + delta, 600.0)
-	if roof_mask and (_roofs == null or _roofs.stale(viewer)):
+	if roof_mask and (_roofs.call(&"stale", viewer) if _roofs != null else ClassDB.class_exists(ROOF_CLASS)):  # perf-lint: allow dynamic_call one native call a frame
 		_start_roofs(viewer)
 	if _gust != Vector3.ZERO or _drift != Vector3.ZERO:
 		# Integrated, not multiplied by the clock: a changing gust must not teleport every flake.
@@ -355,27 +356,20 @@ func rebake_roofs() -> void:
 
 func _start_roofs(viewer: Vector3) -> void:
 	if _roofs == null:
-		_roofs = RoofMask.new(roof_cell, roof_layers)
-	_roofs.start(viewer)
+		_roofs = ClassDB.instantiate(ROOF_CLASS)
+		_roofs.call(&"setup", roof_cell, roof_layers)  # perf-lint: allow dynamic_call once a weather
+	_roofs.call(&"start", viewer)  # perf-lint: allow dynamic_call once a bake
 	set_physics_process(true)
 
 
-# Runs only while a mask is baking.
+# Runs only while a mask is baking: one native call, which casts the rays and, when done, fills the material.
 func _physics_process(_delta: float) -> void:
 	if _roofs == null or not is_inside_tree():
 		set_physics_process(false)
 		return
-	if not _roofs.step(get_world_3d().direct_space_state, roof_rays_per_tick):  # perf-lint: allow singleton_lookup once a tick
-		return
-	set_physics_process(false)
-	var image := _roofs.image()
-	if _roof_texture == null or _roof_texture.get_width() != image.get_width():
-		_roof_texture = ImageTexture.create_from_image(image)
-	else:
-		_roof_texture.update(image)
-	_material.set_shader_parameter("roof_map", _roof_texture)
-	_material.set_shader_parameter("roof_origin", _roofs.origin())
-	_material.set_shader_parameter("roof_size", _roofs.span())
+	var space := get_world_3d().direct_space_state  # perf-lint: allow singleton_lookup once a tick
+	if _roofs.call(&"step", space, roof_budget_usec, _material):  # perf-lint: allow dynamic_call one native call a tick
+		set_physics_process(false)
 
 
 ## Tells the shader the volumes that reach into [param region]; how many.

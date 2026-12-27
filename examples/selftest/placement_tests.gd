@@ -144,51 +144,6 @@ func _test_beam_and_thruster() -> void:
 	holder.queue_free()
 
 
-func _test_weather_roofs() -> void:
-	_section("The roof mask reads the static collision over each cell, a few rays at a time")
-
-	# Far from anything the other sections left behind.
-	var at := Vector3(2000, 2, 2000)
-	var floor_body := _slab(StaticBody3D.new(), at + Vector3(0, -2.5, 0), Vector3(20, 1, 20))
-	var roof_body := _slab(StaticBody3D.new(), at + Vector3(3, 1.5, 0), Vector3(4, 1, 4))
-	var walker := _slab(CharacterBody3D.new(), at + Vector3(-3, 0, 0), Vector3(1, 2, 1))
-	# Longer than the window, so its first and last rows both have something to find.
-	var strip := _slab(StaticBody3D.new(), at + Vector3(-20, -2.5, 0), Vector3(1, 1, 140))
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-
-	var space := get_viewport().find_world_3d().direct_space_state
-	var mask := GSFxRoofMask.new(0.5, 1)
-	mask.start(at)
-	_check(not mask.step(space, 100) and mask.baking(), "a budgeted step leaves the rest for later")
-	var done := mask.step(space, 0)
-	_check(done and is_equal_approx(mask.height_at(at.x + 3.0, at.z), 4.0), "under a roof the height is its top (%.2f)" % mask.height_at(at.x + 3.0, at.z))
-	_check(is_equal_approx(mask.height_at(at.x + 7.0, at.z), 0.0), "beside it, the floor")
-	var edge := mask.span() / 2.0 - 0.25
-	_check(is_equal_approx(mask.height_at(at.x - 20.0, at.z - edge), 0.0) and is_equal_approx(mask.height_at(at.x - 20.0, at.z + edge - 0.25), 0.0), "out to the first and last rows of the window")
-	_check(mask.height_at(at.x + 30.0, at.z) == GSFxRoofMask.OPEN, "and nothing where there is nothing")
-	_check(is_equal_approx(mask.height_at(at.x - 3.0, at.z), 0.0), "a character is not a roof")
-	_check(not mask.stale(at + Vector3(10, 0, 0)) and mask.stale(at + Vector3(40, 0, 0)), "the window moves only when the camera is far from its middle")
-	mask.start(at + Vector3(40, 0, 0))
-	var kept := is_equal_approx(mask.height_at(at.x + 3.0, at.z), 4.0)
-	_check(kept and mask.baking(), "a moved window keeps the cells it still covers and casts only the new ones")
-
-	for body: Node in [floor_body, roof_body, walker, strip]:
-		remove_child(body)
-		body.free()
-
-
-func _slab(body: PhysicsBody3D, at: Vector3, size: Vector3) -> PhysicsBody3D:
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	body.add_child(shape)
-	body.position = at
-	add_child(body)
-	return body
-
-
 func _test_weather() -> void:
 	_section("Weather is a validated document, falls only in its volumes, and is off without a display")
 

@@ -18,7 +18,9 @@ A flake is only drawn inside the camera box (28 by 18 by 28 m for snow, 24 by 20
 
 ## Roofs
 
-`GSFxRoofMask` casts one ray down per cell over a 256 by 256 square around the camera (128 m at the default 0.5 m cell), `roof_rays_per_tick` at a time in `_physics_process`, and hands the heights to the shader as a texture. The shader discards whatever is below the height of its flake's column. Physics processing is off once the square is complete. When the camera is a quarter of the square from its middle it moves, keeping the cells it still covers. Before the first bake finishes nothing is masked; during a later one the old square stays in use.
+GameSpice Sim's `GSSimRoofMask` casts one ray down per cell over a 256 by 256 square around the camera (128 m at the default 0.5 m cell) and hands the heights to the shader as a texture. `GSFxWeather` calls it once a physics tick and it casts for `roof_budget_usec` (1000 by default; 0 bakes at once). The shader discards whatever is below the height of its flake's column. Physics processing is off once the square is complete. When the camera is a quarter of the square from its middle it moves, keeping the cells it still covers. Before the first bake finishes nothing is masked; during a later one the old square stays in use.
+
+The bake is native only, with no script twin: without the gs-sim library (API level 137), as in a plain web export, roofs do not stop anything. Its tests are gs-sim's `examples/roof_mask_checks.gd`.
 
 - A roof is collision on `roof_layers`. A mesh with no collision lets rain through, and invisible collision on those layers (a sky ceiling, a clip brush) stops it: put such bodies on another layer.
 - One height per column: under a bridge or an overhang is dry right down to the ground. Character and rigid bodies are ignored.
@@ -35,7 +37,7 @@ A streak is held between 0.9 and 1.4 pixels wide whatever its distance, is at mo
 | Off, low, high | `GSFxWeather.quality`, or `GSFxConfig.weather_quality` through `apply_config()`. Low draws 30% of the flakes. |
 | Player density slider | `density_scale`, `GSFxConfig.weather_density`, multiplies the document's density |
 | Colour, wind, density | the document |
-| Roofs on or off, layers, cell, bake rate | `roof_mask`, `roof_layers`, `roof_cell`, `roof_rays_per_tick` |
+| Roofs on or off, layers, cell, bake budget | `roof_mask`, `roof_layers`, `roof_cell`, `roof_budget_usec` |
 | Flake cap | `MAX_FLAKES` (8000) |
 
 ## Sound

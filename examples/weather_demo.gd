@@ -85,7 +85,7 @@ func _build_shelter() -> void:
 	_block(Vector3(0.3, 4, 12), Vector3(6, 2, -2))
 	_block(Vector3(80, 1, 60), Vector3(0, -0.5, 0))
 	var weather := _rain if _roof_kind == "rain" else _snow
-	weather.roof_rays_per_tick = 0
+	weather.roof_budget_usec = 0
 	if not weather.apply({"kind": _roof_kind, "density": 1.5, "colour": [0.78, 0.84, 0.95, 0.7]}).ok:
 		push_error("weather demo: bad document")
 	_cam.fov = 85.0

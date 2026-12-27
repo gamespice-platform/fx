@@ -146,7 +146,7 @@ To play the ping through your own sound system, set `marker.ping_enabled = false
 
 ## Weather
 
-`GSFxWeather` draws snow or rain around the camera, inside boxes the map names (or everywhere when it names none). It is one `MultiMesh` moved in a vertex shader, so there are no particle nodes; roofs stop it through a height map of the static collision, baked with rays and only when the camera has moved far. It works under Compatibility in the browser. It is skipped without a display (`GSFxWeather.can_render()` is false on a dedicated server).
+`GSFxWeather` draws snow or rain around the camera, inside boxes the map names (or everywhere when it names none). It is one `MultiMesh` moved in a vertex shader, so there are no particle nodes; where the GameSpice Sim native library is present, roofs stop it through a height map of the static collision, baked natively and only when the camera has moved far. It works under Compatibility in the browser. It is skipped without a display (`GSFxWeather.can_render()` is false on a dedicated server).
 
 ```gdscript
 var w := GSFxWeather.new()

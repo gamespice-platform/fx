@@ -30,5 +30,7 @@ extends RefCounted
 # 22: GSFxGraphics.texture_bias() and texture_blur, GSFxRenderConfig.texture_blur: how much the low and medium texture qualities blur.
 # 23: GSFxTextureTiers: model textures by `texture_quality`, live, higher tiers fetched as packs on demand.
 # 24: GSFxWeather.roof_mask, roof_layers, roof_cell, roof_rays_per_tick, rebake_roofs() and GSFxRoofMask: precipitation stops at roofs.
-const LEVEL := 24
+# 25: the roof mask is GameSpice Sim's GSSimRoofMask (no script twin); GSFxRoofMask is gone and
+# GSFxWeather.roof_rays_per_tick is now roof_budget_usec.
+const LEVEL := 25
 const OLDEST := 1
