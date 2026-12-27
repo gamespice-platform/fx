@@ -87,9 +87,68 @@ func _ready() -> void:
 	_check("medium never drops to the low file", Tiers.path_for(original) == original)
 
 	Tiers.reset()
+	store.value = 2
+	_declare()
+	Tiers.base_tiers["x"] = "medium"
+	Tiers.packs["high"] = [{"id": "hi", "version": "1"}]
+	var lower := Cloud.new()
+	Tiers.watch(store, lower)
+	_check("a folder whose assets are medium fetches high", lower.asked == ["hi"])
+	_check("and draws it from the pack",
+		Tiers.base_of("res://addons/x") == "medium" and Tiers.base_of("res://addons/y") == "high")
+
+	Tiers.reset()
+	await _off_thread()
+
+	Tiers.reset()
 	store.free()
 	print("%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+func _off_thread() -> void:
+	var root := "user://tier_test/async"
+	_save(root + "/assets/t.res", 8)
+	_save(root + "/tiers/low/t.res", 2)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load(root + "/assets/t.res") as Texture2D
+	Tiers.register(material)
+	var frames := get_tree().process_frame
+	_check("nothing is polled while idle", not Tiers.busy() and frames.get_connections().is_empty())
+
+	Tiers.set_quality("low")
+	_check("the switch itself loads nothing", material.albedo_texture.get_width() == 8 and Tiers.busy())
+	await _idle()
+	_check("the file is swapped in once loaded", material.albedo_texture.get_width() == 2)
+	_check("and polling stops", frames.get_connections().is_empty())
+
+	Tiers.set_quality("high")
+	_check("the shipped file goes back at once", material.albedo_texture.get_width() == 8 and not Tiers.busy())
+
+	Tiers.set_quality("low")
+	Tiers.set_quality("high")
+	await _idle()
+	_check("a load for a tier no longer wanted is dropped", material.albedo_texture.get_width() == 8)
+
+	Tiers.set_quality("low")
+	await get_tree().process_frame
+	Tiers.set_quality("high")
+	await _idle()
+	_check("so is one already running", material.albedo_texture.get_width() == 8)
+	_check("and polling stops again", frames.get_connections().is_empty())
+
+
+func _idle() -> void:
+	for _frame in 600:
+		if not Tiers.busy():
+			return
+		await get_tree().process_frame
+	_check("loading finishes", false)
+
+
+func _save(path: String, size: int) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	ResourceSaver.save(ImageTexture.create_from_image(Image.create(size, size, false, Image.FORMAT_RGB8)), path)
 
 
 func _declare() -> void:

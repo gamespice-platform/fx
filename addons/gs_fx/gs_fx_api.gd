@@ -32,5 +32,6 @@ extends RefCounted
 # 24: GSFxWeather.roof_mask, roof_layers, roof_cell, roof_rays_per_tick, rebake_roofs() and GSFxRoofMask: precipitation stops at roofs.
 # 25: the roof mask is GameSpice Sim's GSSimRoofMask (no script twin); GSFxRoofMask is gone and
 # GSFxWeather.roof_rays_per_tick is now roof_budget_usec.
-const LEVEL := 25
+# 26: GSFxTextureTiers.base_tiers, base_of() and busy(); tier textures load off the main thread.
+const LEVEL := 26
 const OLDEST := 1
