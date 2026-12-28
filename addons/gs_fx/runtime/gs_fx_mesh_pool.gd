@@ -8,62 +8,41 @@ extends Node3D
 ## one pool per player (64 in a 16v16 with bots) holds over a thousand hidden meshes.
 static var max_idle := -1
 
-var _free: Array[MeshInstance3D] = []
-var _all: Array[MeshInstance3D] = []
+var _n: RefCounted = GSNativeHooks.make(&"GSSimFxMeshPool", "impact marks and flashes are not drawn")
 
 
 ## Builds [param count] hidden instances (default [member GSFxPoolConfig.prewarm_meshes]) of [param mesh] and draws them for [param frames] frames so the shader compiles under a loading cover.
+# native-twin: GSSimFxMeshPool.prewarm
 func prewarm(mesh: Mesh, material: Material = null, count: int = -1, frames: int = 2) -> void:
-	var n := GSFxLightBudget.config.prewarm_meshes if count < 0 else count
-	for i in n:
-		var m := _make()
-		m.mesh = mesh
-		m.material_override = material
-		m.visible = true
-		_free.append(m)
+	if _n == null:
+		return
+	_n.call(&"prewarm", self, mesh, material, GSFxLightBudget.config.prewarm_meshes if count < 0 else count)  # perf-lint: allow dynamic_call the pool is native
 	if is_inside_tree():
 		for i in frames:
 			await get_tree().process_frame
-	for m in _free:
-		m.visible = false
+	_n.call(&"settle")  # perf-lint: allow dynamic_call the pool is native
 
 
 ## A visible instance showing [param mesh] at [param xform], reused when one is idle. Give it back with [method release].
+# native-twin: GSSimFxMeshPool.acquire
 func acquire(mesh: Mesh, xform: Transform3D, material: Material = null) -> MeshInstance3D:
-	var m: MeshInstance3D = _free.pop_back() if not _free.is_empty() else _make()
-	m.mesh = mesh
-	m.material_override = material
-	m.transform = xform
-	m.visible = true
-	return m
+	return _n.call(&"acquire", self, mesh, xform, material) if _n != null else null  # perf-lint: allow dynamic_call the pool is native
 
 
 ## Returns an instance for reuse (hidden, not freed).
+# native-twin: GSSimFxMeshPool.release
 func release(m: MeshInstance3D) -> void:
-	if not is_instance_valid(m) or _free.has(m):
-		return
-	m.visible = false
-	if max_idle >= 0 and _free.size() >= max_idle:
-		_all.erase(m)
-		m.queue_free()
-		return
-	_free.append(m)
+	if _n != null:
+		_n.call(&"release", m, max_idle)  # perf-lint: allow dynamic_call the pool is native
 
 
 ## Instances built so far, in use or idle.
+# native-twin: GSSimFxMeshPool.built
 func built() -> int:
-	return _all.size()
+	return _n.call(&"built") if _n != null else 0  # perf-lint: allow dynamic_call the pool is native
 
 
 ## Idle instances ready for reuse.
+# native-twin: GSSimFxMeshPool.idle
 func idle() -> int:
-	return _free.size()
-
-
-func _make() -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.visible = false
-	add_child(m)
-	_all.append(m)
-	return m
+	return _n.call(&"idle") if _n != null else 0  # perf-lint: allow dynamic_call the pool is native

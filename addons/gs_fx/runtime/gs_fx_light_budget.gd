@@ -7,31 +7,32 @@ const CHANNEL := "fx.light"
 
 static var config := GSFxPoolConfig.new()
 
-## Expiry tick (msec) of each light currently taking a slot.
-static var _until: Array[int] = []
-static var _refused := 0
+## The native count, handed to every light pool.
+static var native: RefCounted = GSNativeHooks.make(&"GSSimFxLightBudget", "effects light nothing")
 
 
 ## Takes a slot for [param seconds]; false when the cap is full, and the caller draws without a light.
+# native-twin: GSSimFxLightBudget.try_take
 static func try_take(seconds: float) -> bool:
-	var now := Time.get_ticks_msec()
-	_until = _until.filter(func(t: int) -> bool: return t > now)
-	if _until.size() >= config.effective_max_lights():
-		_refused += 1
-		if _refused == 1 or _refused % 100 == 0:
-			GSLog.debug(CHANNEL, "light cap reached", {"cap": config.effective_max_lights(), "refused": _refused})
+	if native == null:
 		return false
-	_until.append(now + maxi(1, roundi(seconds * 1000.0)))
-	return true
+	var cap := config.effective_max_lights()
+	if native.call(&"try_take", seconds, cap):  # perf-lint: allow dynamic_call the budget is native
+		return true
+	var refused: int = native.get(&"refused")
+	if refused == 1 or refused % 100 == 0:
+		GSLog.debug(CHANNEL, "light cap reached", {"cap": cap, "refused": refused})
+	return false
 
 
 ## Lights holding a slot now.
+# native-twin: GSSimFxLightBudget.live
 static func live() -> int:
-	var now := Time.get_ticks_msec()
-	return _until.filter(func(t: int) -> bool: return t > now).size()
+	return native.call(&"live") if native != null else 0  # perf-lint: allow dynamic_call the budget is native
 
 
 ## Frees every slot and the refusal count, for a map change or a suite.
+# native-twin: GSSimFxLightBudget.reset
 static func reset() -> void:
-	_until.clear()
-	_refused = 0
+	if native != null:
+		native.call(&"reset")  # perf-lint: allow dynamic_call the budget is native

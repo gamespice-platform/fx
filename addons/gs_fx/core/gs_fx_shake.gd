@@ -28,20 +28,42 @@ extends RefCounted
 ## and it means the shake looks the same at 60 and at 144 frames per second, which random
 ## per frame does not.
 
+var _n: RefCounted = GSNativeHooks.make(&"GSSimFxShake", "the camera does not shake")
+
 ## How fast the trauma decays, per second.
-var decay_per_second: float = 1.4
+var decay_per_second: float = 1.4:
+	set(value):
+		decay_per_second = value
+		if _n != null:
+			_n.set(&"decay_per_second", value)
 
 ## How far the camera moves at full trauma, in metres.
-var max_offset: float = 0.35
+var max_offset: float = 0.35:
+	set(value):
+		max_offset = value
+		if _n != null:
+			_n.set(&"max_offset", value)
 
 ## How far it rolls at full trauma, in radians.
-var max_roll: float = 0.08
+var max_roll: float = 0.08:
+	set(value):
+		max_roll = value
+		if _n != null:
+			_n.set(&"max_roll", value)
 
 ## How quickly the noise is traversed. Higher is a sharper, faster shake.
-var frequency: float = 22.0
+var frequency: float = 22.0:
+	set(value):
+		frequency = value
+		if _n != null:
+			_n.set(&"frequency", value)
 
 ## The exponent trauma is raised to. 2 or 3; see the class description.
-var exponent: float = 2.0
+var exponent: float = 2.0:
+	set(value):
+		exponent = value
+		if _n != null:
+			_n.set(&"exponent", value)
 
 ## A multiplier a player controls, and which must be able to reach zero.
 ##
@@ -50,63 +72,47 @@ var exponent: float = 2.0
 ## play at all. It is a settings entry in [GSFxConfig] for that reason and the manager
 ## reads it on every frame rather than at start-up, so turning it off takes effect
 ## immediately rather than at the next map.
-var scale: float = 1.0
-
-var _trauma: float = 0.0
-var _t: float = 0.0
-var _noise: FastNoiseLite = null
-
-
-func _init() -> void:
-	_noise = FastNoiseLite.new()
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	_noise.frequency = 1.0
-	# A fixed seed: two clients shaking identically is not required by anything, but a
-	# shake that differs between a recording and its playback is a bug report nobody can
-	# reproduce.
-	_noise.seed = 0x5EED
+var scale: float = 1.0:
+	set(value):
+		scale = value
+		if _n != null:
+			_n.set(&"scale", value)
 
 
 ## Adds trauma. Clamped at 1, so a hundred explosions is not a hundred times the shake.
+# native-twin: GSSimFxShake.add
 func add(amount: float) -> void:
-	_trauma = clampf(_trauma + maxf(0.0, amount), 0.0, 1.0)
+	if _n != null:
+		_n.call(&"add", amount)  # perf-lint: allow dynamic_call the shake is native
 
 
 ## Adds trauma scaled by distance, which is what an explosion actually wants.
+# native-twin: GSSimFxShake.add_at
 func add_at(amount: float, distance: float, falloff_distance: float) -> void:
-	if falloff_distance <= 0.0:
-		add(amount)
-		return
-	var near := clampf(1.0 - distance / falloff_distance, 0.0, 1.0)
-	add(amount * near * near)
+	if _n != null:
+		_n.call(&"add_at", amount, distance, falloff_distance)  # perf-lint: allow dynamic_call the shake is native
 
 
+# native-twin: GSSimFxShake.advance
 func advance(delta: float) -> void:
-	_t += delta * frequency
-	_trauma = maxf(0.0, _trauma - decay_per_second * delta)
+	if _n != null:
+		_n.call(&"advance", delta)  # perf-lint: allow dynamic_call the shake is native
 
 
+# native-twin: GSSimFxShake.trauma
 func trauma() -> float:
-	return _trauma
+	return _n.call(&"trauma") if _n != null else 0.0  # perf-lint: allow dynamic_call the shake is native
 
 
+# native-twin: GSSimFxShake.active
 func active() -> bool:
-	return _trauma > 0.0001 and scale > 0.0
+	return _n != null and _n.call(&"active")  # perf-lint: allow dynamic_call the shake is native
 
 
 ## The displacement to add to a camera's position this frame.
+# native-twin: GSSimFxShake.offset
 func offset() -> Vector3:
-	if not active():
-		return Vector3.ZERO
-	var s := pow(_trauma, exponent) * max_offset * scale
-	# Three different offsets into the same noise field, so the axes are uncorrelated.
-	# Sampling one field three times at the same point gives three identical numbers and a
-	# camera that slides along a diagonal.
-	return Vector3(
-		_noise.get_noise_2d(_t, 0.0) * s,
-		_noise.get_noise_2d(_t, 137.0) * s,
-		_noise.get_noise_2d(_t, 911.0) * s
-	)
+	return _n.call(&"offset") if _n != null else Vector3.ZERO  # perf-lint: allow dynamic_call the shake is native
 
 
 ## The 2D displacement, for a [Camera2D] or any game whose world is a plane.
@@ -121,19 +127,20 @@ func offset_2d() -> Vector2:
 
 
 ## The roll to add, in radians.
+# native-twin: GSSimFxShake.roll
 func roll() -> float:
-	if not active():
-		return 0.0
-	return _noise.get_noise_2d(_t, 555.0) * pow(_trauma, exponent) * max_roll * scale
+	return _n.call(&"roll") if _n != null else 0.0  # perf-lint: allow dynamic_call the shake is native
 
 
+# native-twin: GSSimFxShake.reset
 func reset() -> void:
-	_trauma = 0.0
+	if _n != null:
+		_n.call(&"reset")  # perf-lint: allow dynamic_call the shake is native
 
 
 func describe_lines() -> PackedStringArray:
 	return PackedStringArray([
 		"shake: trauma %.3f, scale %.2f%s" % [
-			_trauma, scale, "  (off)" if scale <= 0.0 else ""
+			trauma(), scale, "  (off)" if scale <= 0.0 else ""
 		],
 	])

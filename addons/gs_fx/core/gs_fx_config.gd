@@ -49,7 +49,7 @@ extends GSConfig
 
 ## Decal pooling for a [member GSFxDef.pooled] DECAL (`GS_FX_DECAL_POOL`, `--fx-decal-pool`):
 ## with the ring full the oldest hole of the same scene is moved to the new spot in place,
-## and expired ones wait out of the tree in a [GSFxDecalPool], reset to the scene's own size
+## and expired ones wait out of the tree in the native spawn desk, reset to the scene's own size
 ## and colour before reuse. Off (or [member pool_per_scene] 0) frees every decal and
 ## instances each one afresh, the old path.
 @export var decal_pool: bool = true

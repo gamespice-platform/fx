@@ -121,15 +121,28 @@ func _sweeps() -> void:
 
 
 func _live_left() -> int:
+	var scene := PackedScene.new()
+	var root := Node3D.new()
+	scene.pack(root)
+	root.free()
+	scene.take_over_path("res://examples/_swept.tscn")
 	var fx := GSFxManager.new()
-	var nodes: Array[Node3D] = []
-	for i in range(3):
-		nodes.append(Node3D.new())
-		fx._live.append({"id": &"x", "node": nodes[i], "expires": 0 if i == 0 else 1 << 40, "scene": "", "decal": false})
-	nodes[2].free()
+	fx.register_as_service = false
+	fx.catalogue = GSFxCatalogue.new()
+	for id: StringName in [&"over", &"stays", &"freed"]:
+		var def := GSFxDef.new()
+		def.id = id
+		def.scene_path = scene.resource_path
+		def.lifetime_ms = 1 if id == &"over" else 600000
+		fx.catalogue.defs.append(def)
+	add_child(fx)
+	fx.setup()
+	fx.spawn(&"over", Transform3D.IDENTITY)
+	fx.spawn(&"stays", Transform3D.IDENTITY)
+	fx.spawn(&"freed", Transform3D.IDENTITY).free()
+	OS.delay_msec(5)
 	fx.advance(0.016)
-	var left := fx._live.size()
-	nodes[1].free()
+	var left := fx.live_count()
 	fx.free()
 	return left
 

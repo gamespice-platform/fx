@@ -91,6 +91,8 @@ var _ripple_material: StandardMaterial3D = null
 var _ring_material: StandardMaterial3D = null
 var _column_material: StandardMaterial3D = null
 var _voice: AudioStreamPlayer3D = null
+static var _pulse: RefCounted = GSNativeHooks.make(&"GSSimFxBeacon", "markers do not pulse")
+
 var _built: bool = false
 
 ## Seconds into the current period. Starts at the end of one, so the first advance pings:
@@ -160,31 +162,9 @@ func build() -> void:
 
 ## Moves the time on by [param delta], redraws, and pings when a new ripple starts. Returns
 ## whether it pinged.
+# native-twin: GSSimFxBeacon.advance
 func advance(delta: float) -> bool:
-	if not _built:
-		build()
-
-	_phase += maxf(delta, 0.0)
-	var pinged := false
-
-	if _phase >= period:
-		_phase = fmod(_phase, period)
-		pinged = true
-		pings += 1
-
-		if _voice != null and _voice.is_inside_tree():
-			_voice.play()
-
-	var t := _phase / period
-	var spread := lerpf(1.0, ripple_scale, t)
-	_ripple.scale = Vector3(spread, 0.25, spread)
-	_ripple_material.albedo_color.a = 0.8 * (1.0 - t) * (1.0 - t)
-
-	# The ring breathes with the ripple rather than holding still, so a marker seen from far
-	# away — a few pixels of ring — still reads as something alive.
-	_ring_material.albedo_color.a = lerpf(0.95, 0.55, t)
-
-	return pinged
+	return _pulse != null and _pulse.call(&"advance", self, delta)  # perf-lint: allow dynamic_call one marker a script moves
 
 
 ## Resizes a marker that already exists, keeping its phase, its pings and its materials.

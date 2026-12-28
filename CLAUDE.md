@@ -22,7 +22,6 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first.
 | `core/gs_fx_shake.gd` | `GSFxShake`: trauma in, displacement out; touches no camera |
 | `core/gs_fx_config.gd` | `GSFxConfig`: quality, budgets, `shake_scale`, `allow_flashes`, `flash_cap`, `flashes_per_second` (a `GSConfig`) |
 | `runtime/gs_fx_manager.gd` | `GSFxManager`: ids in, effects out, or a refusal with a reason; `advance`, `spawn`, `spawn_decal`, `spawn_ricochet_decals`, `spawn_penetration_decals` (a hole on both faces of each wall in `shot.penetrations`; `GSFxConfig.penetration_decals`), `shake_at`, `flash` |
-| `runtime/gs_fx_decal_pool.gd` | `GSFxDecalPool`: idle decals per scene for the manager's ring (a `pooled` DECAL); `reset()` puts every Decal/Node3D under the root back as the scene has them (a caller may have resized it), `fill()` for `GSFxManager.prefill(id)`, `max_idle` 0 = unlimited |
 | `runtime/gs_fx_beacon.gd` | `GSFxBeacon`: ring, ripple, through-wall column and ping marking where somebody is |
 | `core/gs_fx_weather_def.gd` | `GSFxWeatherDef`: the weather document (`parse()` returns a `GSResult`) |
 | `runtime/gs_fx_weather.gd` | `GSFxWeather`: snow or rain in volumes around the camera, one shader-placed MultiMesh; the frame is GameSpice Sim's `GSSimFxWeather`, no script version |
