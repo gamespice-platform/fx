@@ -10,6 +10,8 @@ const TIERS: Array[String] = ["low", "medium", "high", "very_high", "ultra"]
 const SETTING_TIERS: Array[String] = ["low", "medium", "high", "ultra", "very_high"]
 const KEY := &"texture_quality"
 const META := &"gs_fx_tier_originals"
+## On a texture made at runtime from a tiered one: [the source Texture2D, the Callable that made it].
+const DERIVED := &"gs_fx_tier_derived"
 const SLOTS: Array[StringName] = [
 	&"albedo_texture", &"normal_texture", &"roughness_texture",
 	&"metallic_texture", &"ao_texture", &"emission_texture",
@@ -86,6 +88,23 @@ static func set_quality(tier: String) -> void:
 	_fetch()
 
 
+## Marks [param result], a runtime copy (repainted, remapped) of [param source], so its slot keeps following the tier:
+## [param make] is called with the new tier's texture and returns the copy of that one. Null keeps the old copy.
+# hot-script: hook once per copy made, on a model load or a tier change
+static func derived(result: Texture2D, source: Texture2D, make: Callable) -> Texture2D:
+	if result != null and result != source:
+		result.set_meta(DERIVED, [source, make])  # perf-lint: allow alloc once per copy made
+	return result
+
+
+## The file texture [param texture] is, or was made from.
+# hot-script: hook once per slot, on a model load or a tier change
+static func _source_of(texture: Texture2D) -> Texture2D:
+	if texture != null and texture.has_meta(DERIVED):
+		return texture.get_meta(DERIVED)[0] as Texture2D
+	return texture
+
+
 ## Puts [param material] on the wanted tier and keeps it there. A duplicate of a registered material
 ## carries its originals, so register the copy too.
 static func register(material: BaseMaterial3D) -> void:
@@ -94,7 +113,7 @@ static func register(material: BaseMaterial3D) -> void:
 	if not material.has_meta(META):
 		var originals: Dictionary[StringName, Texture2D] = {}
 		for slot: StringName in SLOTS:
-			var texture := material.get(slot) as Texture2D
+			var texture := _source_of(material.get(slot) as Texture2D)
 			if texture != null and texture.resource_path.contains("/assets/"):
 				originals[slot] = texture
 		if originals.is_empty():
@@ -185,21 +204,35 @@ static func _apply(material: BaseMaterial3D) -> void:
 		if not _ours(current, original):
 			continue
 		var path := path_for(original.resource_path)
-		if path == current.resource_path:
+		if path == _source_of(current).resource_path:
 			continue
 		if path == original.resource_path:
-			material.set(slot, original)
+			_put(material, slot, original)
 		elif ResourceLoader.has_cached(path):
 			var held := load(path) as Texture2D
 			if held != null:
-				material.set(slot, held)
+				_put(material, slot, held)
 		else:
 			_want(path, material, slot, original)
 
 
 ## A slot the game has since filled with its own (painted, resized) texture is left alone.
 static func _ours(current: Texture2D, original: Texture2D) -> bool:
-	return current != null and current.resource_path.get_file() == original.resource_path.get_file()
+	return current != null and _source_of(current).resource_path.get_file() == original.resource_path.get_file()
+
+
+# hot-script: hook once per slot, on a tier change
+## [param texture] into [param slot], through the slot's own copy step when what it draws was made at runtime.
+static func _put(material: BaseMaterial3D, slot: StringName, texture: Texture2D) -> void:
+	var current := material.get(slot) as Texture2D
+	if current != null and current.has_meta(DERIVED):
+		var make := current.get_meta(DERIVED)[1] as Callable
+		if not make.is_valid():
+			return
+		texture = derived(make.call(texture) as Texture2D, texture, make)  # perf-lint: allow dynamic_call once per slot, on a tier change
+		if texture == null:
+			return
+	material.set(slot, texture)
 
 
 static func _apply_all() -> void:
@@ -266,7 +299,7 @@ static func _hand_out(path: String, texture: Texture2D) -> void:
 		# The tier may have changed since this was asked for.
 		if material != null and path_for(original.resource_path) == path \
 				and _ours(material.get(entry[1]) as Texture2D, original):
-			material.set(entry[1], texture)
+			_put(material, entry[1], texture)
 
 
 static func _report() -> void:

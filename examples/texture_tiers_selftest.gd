@@ -137,6 +137,24 @@ func _off_thread() -> void:
 	_check("so is one already running", material.albedo_texture.get_width() == 8)
 	_check("and polling stops again", frames.get_connections().is_empty())
 
+	# A runtime copy of the texture (repainted): made again from each tier's file.
+	var source := material.albedo_texture
+	var painted := material.duplicate() as StandardMaterial3D
+	painted.albedo_texture = Tiers.derived(_double(source), source, _double)
+	Tiers.register(painted)
+	_check("registering a copy on the drawn tier keeps it", painted.albedo_texture.get_width() == 16)
+	Tiers.set_quality("low")
+	await _idle()
+	_check("a derived copy follows the tier down", painted.albedo_texture.get_width() == 4)
+	Tiers.set_quality("high")
+	await _idle()
+	_check("and back up", painted.albedo_texture.get_width() == 16)
+
+
+func _double(texture: Texture2D) -> Texture2D:
+	var image := texture.get_image()
+	return ImageTexture.create_from_image(Image.create(image.get_width() * 2, image.get_height() * 2, false, Image.FORMAT_RGBA8))
+
 
 func _idle() -> void:
 	for _frame in 600:
