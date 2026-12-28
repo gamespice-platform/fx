@@ -492,7 +492,7 @@ func _test_screen_goo() -> void:
 	_check(is_equal_approx(goo.amount(), 1.0), "stacking is capped at max_amount")
 	goo.advance(4.1)
 	_check(is_equal_approx(goo.amount(), 0.0), "all ended after their duration (%.2f)" % goo.amount())
-	_check(goo.applications.is_empty(), "ended applications are dropped")
+	_check(goo.describe()["applications"] == 0, "ended applications are dropped")
 	goo.max_amount = 0.6
 	goo.set_status(2, 5.0)
 	goo.advance(1.0)

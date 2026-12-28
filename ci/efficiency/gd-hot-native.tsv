@@ -115,11 +115,7 @@ addons/gs_fx/runtime/gs_fx_render_quality.gd::apply_config::hot_gdscript	2
 addons/gs_fx/runtime/gs_fx_render_quality.gd::apply_settings::hot_gdscript	7
 addons/gs_fx/runtime/gs_fx_render_quality.gd::follow::hot_gdscript	9
 addons/gs_fx/runtime/gs_fx_screen_goo.gd::_process::hot_gdscript	1
-addons/gs_fx/runtime/gs_fx_screen_goo.gd::advance::hot_gdscript	20
 addons/gs_fx/runtime/gs_fx_screen_goo.gd::amount::hot_gdscript	1
-addons/gs_fx/runtime/gs_fx_screen_goo.gd::apply::hot_gdscript	2
-addons/gs_fx/runtime/gs_fx_screen_goo.gd::envelope::hot_gdscript	5
-addons/gs_fx/runtime/gs_fx_screen_goo.gd::set_status::hot_gdscript	3
 addons/gs_fx/runtime/gs_fx_screen_stun.gd::stun::hot_gdscript	12
 addons/gs_fx/runtime/gs_fx_screen_tunnel.gd::set_rush::hot_gdscript	10
 addons/gs_fx/runtime/gs_fx_soft_sprite.gd::material::hot_gdscript	14
@@ -161,7 +157,6 @@ addons/gs_fx/runtime/gs_fx_weather.gd::gust::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_weather.gd::rebake_roofs::hot_gdscript	4
 addons/gs_fx/runtime/gs_fx_weather.gd::set_gust::hot_gdscript	3
 addons/gs_fx/runtime/gs_muzzle_flash.gd::_add_one::hot_gdscript	16
-addons/gs_fx/runtime/gs_muzzle_flash.gd::_camera_distance::hot_gdscript	4
 addons/gs_fx/runtime/gs_muzzle_flash.gd::_ensure_built::hot_gdscript	5
 addons/gs_fx/runtime/gs_muzzle_flash.gd::_prepare::hot_gdscript	11
 addons/gs_fx/runtime/gs_muzzle_flash.gd::_process::hot_gdscript	20
@@ -169,13 +164,10 @@ addons/gs_fx/runtime/gs_muzzle_flash.gd::_scene::hot_gdscript	3
 addons/gs_fx/runtime/gs_muzzle_flash.gd::_tint::hot_gdscript	17
 addons/gs_fx/runtime/gs_muzzle_flash.gd::aimed_alpha::hot_gdscript	1
 addons/gs_fx/runtime/gs_muzzle_flash.gd::available::hot_gdscript	1
-addons/gs_fx/runtime/gs_muzzle_flash.gd::fire::hot_gdscript	16
 addons/gs_fx/runtime/gs_muzzle_flash.gd::is_ready::hot_gdscript	1
-addons/gs_fx/runtime/gs_muzzle_flash.gd::is_showing::hot_gdscript	4
 addons/gs_fx/runtime/gs_muzzle_flash.gd::pin_scenes::hot_gdscript	10
 addons/gs_fx/runtime/gs_muzzle_flash.gd::pool_target::hot_gdscript	1
 addons/gs_fx/runtime/gs_muzzle_flash.gd::prewarm::hot_gdscript	14
 addons/gs_fx/runtime/gs_muzzle_flash.gd::set_aimed::hot_gdscript	6
 addons/gs_fx/runtime/gs_muzzle_flash.gd::size_for::hot_gdscript	6
-addons/gs_fx/runtime/gs_muzzle_flash.gd::stop::hot_gdscript	3
 addons/gs_fx/runtime/gs_muzzle_flash.gd::warm_items::hot_gdscript	18

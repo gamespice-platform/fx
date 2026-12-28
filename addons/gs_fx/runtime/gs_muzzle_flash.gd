@@ -38,20 +38,16 @@ const NAMES := {"none": Size.NONE, "very_small": Size.VERY_SMALL, "small": Size.
 ## Flash scenes already loaded, kept for the process so a first shot never reads one from disk.
 static var _scenes := {}
 
-## The frame an instance was last built in, by any flash.
-static var _last_build_frame := -1
-
 ## Lets a headless suite build and time flashes, which a server never does.
 static var force_available := false
 
-var _pool: Array[Node3D] = []
-## Per pool node, the tick (msec) it must be hidden by; 0 when hidden.
-var _until: Array[int] = []
-var _next := 0
+## The built instances and the shots they play (GameSpice Sim's GSSimFxMuzzle). Null without the library: no flash is drawn.
+var _pool: RefCounted = GSNativeHooks.make(&"GSSimFxMuzzle", "no muzzle flash is drawn")
 ## Shots skipped for distance, for a suite.
-var culled := 0
+var culled: int:
+	get:
+		return _pool.get(&"culled") if _pool != null else 0
 var _aimed := false
-var _built := false
 var _scene_ready := false
 var _chosen: PackedScene = null
 
@@ -72,34 +68,9 @@ static func available() -> bool:
 
 
 ## Play one flash. Returns false when it was skipped (off, headless, size none).
+# native-twin: GSSimFxMuzzle.fire
 func fire() -> bool:
-	if not _ensure_built():
-		return false
-	var far := _camera_distance()
-	# A flash on someone else's gun past the cull distance draws nothing at all.
-	if not first_person and config.max_distance > 0.0 and far > config.max_distance:
-		culled += 1
-		return false
-	# One flash at a time: a held trigger restarts it rather than stacking a tail of old ones.
-	stop()
-	var node := _pool[_next]
-	_until[_next] = Time.get_ticks_msec() + maxi(1, roundi(config.lifetime * 1000.0))
-	_next = (_next + 1) % _pool.size()
-	# Over the shared light cap the flash still draws, unlit.
-	var near_enough := first_person or config.light_distance <= 0.0 or far <= config.light_distance
-	node.set("light_enable", light and near_enough and config.quality >= 2 and config.light_scale > 0.0 and GSFxLightBudget.try_take(config.lifetime))
-	node.visible = true
-	node.call("play")
-	set_process(true)
-	return true
-
-
-## Metres from the viewport camera to this muzzle; 0 when there is no camera (a headless server, a suite), so nothing is culled.
-func _camera_distance() -> float:
-	if not is_inside_tree():
-		return 0.0
-	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
-	return cam.global_position.distance_to(global_position) if cam != null else 0.0
+	return _ensure_built() and _pool.call(&"fire", self, config, first_person, light, GSFxLightBudget.native, GSFxLightBudget.config.effective_max_lights())  # perf-lint: allow dynamic_call optional native class, one call a shot
 
 
 ## Instances this flash keeps: the full pool on the first-person gun, [member GSMuzzleFlashConfig.world_pool] elsewhere.
@@ -113,9 +84,8 @@ func set_aimed(aimed: bool) -> void:
 	if aimed == _aimed:
 		return
 	_aimed = aimed
-	var alpha := aimed_alpha()
-	for node in _pool:
-		node.set("opacity", alpha)  # perf-lint: allow dynamic_call on an aim change only, the art is an untyped scene
+	if _pool != null:
+		_pool.call(&"set_opacity", aimed_alpha())  # perf-lint: allow dynamic_call optional native class, on an aim change only
 
 
 ## The opacity the flash draws with now: [member GSMuzzleFlashConfig.aimed_opacity] while aimed, else 1.
@@ -124,28 +94,26 @@ func aimed_alpha() -> float:
 
 
 ## Hides every flash at once: a weapon switch, death, a reparent.
+# native-twin: GSSimFxMuzzle.stop
 func stop() -> void:
-	for i in _pool.size():
-		_pool[i].visible = false
-		_until[i] = 0
+	if _pool != null:
+		_pool.call(&"stop")  # perf-lint: allow dynamic_call optional native class, once a switch
 
 
 ## Whether any flash is still showing, for a suite.
+# native-twin: GSSimFxMuzzle.showing
 func is_showing() -> bool:
-	for node in _pool:
-		if node.visible:
-			return true
-	return false
+	return _pool != null and _pool.call(&"showing")  # perf-lint: allow dynamic_call optional native class, suites only
 
 
 ## Whether the pool is complete (or can never be), so [method fire] builds nothing.
 func is_ready() -> bool:
-	return _pool.size() >= pool_target() or (_scene_ready and _chosen == null) or not available() or size == Size.NONE
+	return _pool == null or _pool.call(&"size") >= pool_target() or (_scene_ready and _chosen == null) or not available() or size == Size.NONE
 
 
 func _ready() -> void:
 	# Build the pool a node a frame once attached, so the first shot finds it done and no frame pays for all of it.
-	if available() and size != Size.NONE:
+	if _pool != null and available() and size != Size.NONE:
 		# Deferred by name so the scene load stays out of the per-frame call graph.
 		call_deferred("_prepare")
 		set_process(true)
@@ -157,28 +125,14 @@ func _exit_tree() -> void:
 	stop()
 
 
+# hot-script: hook builds the pool a node a frame while a level warms, then switches itself off
 func _process(_delta: float) -> void:
 	if not _scene_ready:
 		return
-	var now := Time.get_ticks_msec()
-	var showing := false
-	for i in _pool.size():
-		if _until[i] == 0:
-			continue
-		if now >= _until[i]:
-			_pool[i].visible = false
-			_until[i] = 0
-		else:
-			showing = true
-	if _pool.size() >= pool_target() or _chosen == null:
-		set_process(showing)
-		return
-	# One instance per frame across all flashes, or eight warming at once would be one big hitch.
-	var frame := Engine.get_process_frames()
-	if frame == _last_build_frame:
-		return
-	_last_build_frame = frame
-	_add_one()
+	if is_ready():
+		set_process(false)
+	elif _pool.call(&"may_build"):  # perf-lint: allow dynamic_call optional native class, while the pool is built
+		_add_one()
 
 
 ## Resolves the config, size and scene once; false when this flash can never draw.
@@ -232,9 +186,7 @@ func _add_one() -> void:
 	add_child(node)
 	# The art runs 0.2 s; the sped copy lasts the config's lifetime, particles and light with it.
 	node.set("speed_scale", ART_SECONDS / maxf(config.lifetime, 0.01))
-	_pool.append(node)
-	_until.append(0)
-	_built = _pool.size() >= pool_target()
+	_pool.call(&"add", node)  # perf-lint: allow dynamic_call once per pooled node
 
 
 const _PRIMARY: StringName = &"primary_color"
@@ -269,9 +221,9 @@ func _tint(node: Node3D) -> void:
 
 ## Finishes the pool at once (a shot before the frames did); false when nothing can draw.
 func _ensure_built() -> bool:
-	if not _prepare():
+	if _pool == null or not _prepare():
 		return false
-	while _pool.size() < pool_target():
+	for _i in pool_target() - int(_pool.call(&"size")):  # perf-lint: allow dynamic_call optional native class, one call a shot
 		_add_one()
 	return true
 
