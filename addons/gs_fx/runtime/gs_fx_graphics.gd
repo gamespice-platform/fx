@@ -62,12 +62,8 @@ void fragment() {
 ## `texture_blur` sets it; the ultra tier's sharpening is not scaled.
 static var texture_blur: float = 1.0
 
-## GameSpice Sim's filter of the nodes entering the tree, found by name; without it [method _wants] is asked of every node.
-const WATCH_CLASS := &"GSSimTreeWatch"
-## [method _wants] as engine classes.
+## The node classes this follows as they enter the tree.
 const WANTED: PackedStringArray = ["GeometryInstance3D", "Light3D", "WorldEnvironment", "ReflectionProbe", "GPUParticles2D"]
-## Off: the script filters every node (the parity suite).
-static var native := true
 
 ## Emitted after every apply with [method describe]'s dictionary.
 signal applied(state: Dictionary)
@@ -85,7 +81,8 @@ var dyn_scale: float = 1.0
 var dyn_prop_share: float = 1.0
 
 ## The native watch of the tree; null while `node_added` is connected instead.
-var _watch: Object
+## GameSpice Sim's filter of the nodes entering the tree. Without the library new nodes keep their own quality.
+var _watch: RefCounted = GSNativeHooks.make(&"GSSimTreeWatch", "new nodes keep their own quality")
 var _store: Object
 var _pending: Array = []
 var _tracked: Array = []
@@ -101,25 +98,16 @@ var _regex := RegEx.create_from_string(DETAIL_NAME)
 
 
 func _ready() -> void:
-	# A subclass may have its own idea of what to follow, so only the stock script is watched for natively.
-	if native and get_script() == GSFxGraphics and ClassDB.class_exists(WATCH_CLASS):
-		_watch = ClassDB.instantiate(WATCH_CLASS)
+	if _watch != null:
 		var none := PackedStringArray()
-		_watch.call(&"watch", get_tree(), WANTED, none, none, _queue, Callable())
-		_watch.call(&"scan", get_tree().root, _track)
-	else:
-		get_tree().node_added.connect(_on_node_added)
-		_scan(get_tree().root)
+		_watch.watch(get_tree(), WANTED, none, none, _queue, Callable())
+		_watch.scan(get_tree().root, _track)
 	apply()
 
 
 func _exit_tree() -> void:
 	if _watch != null:
-		_watch.call(&"stop")
-		_watch = null
-	var tree := get_tree()
-	if tree != null and tree.node_added.is_connected(_on_node_added):
-		tree.node_added.disconnect(_on_node_added)
+		_watch.stop()
 
 
 ## Reads every key in [constant KEYS] from [param store] (duck-typed `get_value`) and applies; follows its `changed`.
@@ -228,11 +216,6 @@ func _apply_shadow_atlas(vp: Viewport) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(level[2])
 
 
-func _on_node_added(n: Node) -> void:
-	if _wants(n):
-		_queue(n)
-
-
 func _queue(n: Node) -> void:
 	if _pending.is_empty():
 		_flush.call_deferred()  # perf-lint: allow dynamic_call once a frame, for the first node queued
@@ -246,18 +229,6 @@ func _flush() -> void:
 		var n: Object = w.get_ref()
 		if n != null and is_instance_valid(n) and n.is_inside_tree():
 			_track(n)
-
-
-func _scan(root: Node) -> void:
-	if _wants(root):
-		_track(root)
-	for c in root.get_children():
-		_scan(c)
-
-
-# native-twin: GSSimTreeWatch.watch
-static func _wants(n: Node) -> bool:
-	return n is GeometryInstance3D or n is Light3D or n is WorldEnvironment or n is ReflectionProbe or n is GPUParticles2D
 
 
 func _track(n: Node) -> void:

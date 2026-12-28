@@ -13,11 +13,7 @@ var _n: RefCounted = GSNativeHooks.make(&"GSSimFxLightPool", "impacts light noth
 func prewarm(count: int = -1, frames: int = 2) -> void:
 	if _n == null:
 		return
-	_n.call(&"prewarm", self, GSFxLightBudget.config.prewarm_lights if count < 0 else count)  # perf-lint: allow dynamic_call the pool is native
-	if is_inside_tree():
-		for i in frames:
-			await get_tree().process_frame
-	_n.call(&"settle")  # perf-lint: allow dynamic_call the pool is native
+	_n.prewarm(self, GSFxLightBudget.config.prewarm_lights if count < 0 else count, frames)
 
 
 ## Lights a pooled light at [param at] for [param seconds]; null when the cap is full (the caller still draws the effect, just unlit).

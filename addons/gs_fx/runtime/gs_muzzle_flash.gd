@@ -108,7 +108,7 @@ func is_showing() -> bool:
 
 ## Whether the pool is complete (or can never be), so [method fire] builds nothing.
 func is_ready() -> bool:
-	return _pool == null or _pool.call(&"size") >= pool_target() or (_scene_ready and _chosen == null) or not available() or size == Size.NONE
+	return _pool == null or _pool.size() >= pool_target() or (_scene_ready and _chosen == null) or not available() or size == Size.NONE
 
 
 func _ready() -> void:

@@ -16,11 +16,7 @@ var _n: RefCounted = GSNativeHooks.make(&"GSSimFxMeshPool", "impact marks and fl
 func prewarm(mesh: Mesh, material: Material = null, count: int = -1, frames: int = 2) -> void:
 	if _n == null:
 		return
-	_n.call(&"prewarm", self, mesh, material, GSFxLightBudget.config.prewarm_meshes if count < 0 else count)  # perf-lint: allow dynamic_call the pool is native
-	if is_inside_tree():
-		for i in frames:
-			await get_tree().process_frame
-	_n.call(&"settle")  # perf-lint: allow dynamic_call the pool is native
+	_n.prewarm(self, mesh, material, GSFxLightBudget.config.prewarm_meshes if count < 0 else count, frames)
 
 
 ## A visible instance showing [param mesh] at [param xform], reused when one is idle. Give it back with [method release].

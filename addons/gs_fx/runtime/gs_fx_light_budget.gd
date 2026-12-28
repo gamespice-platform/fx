@@ -3,8 +3,6 @@ extends RefCounted
 
 ## One process-wide count of lit dynamic lights, so muzzle flashes and pooled lights share a cap.
 
-const CHANNEL := "fx.light"
-
 static var config := GSFxPoolConfig.new()
 
 ## The native count, handed to every light pool.
@@ -14,15 +12,7 @@ static var native: RefCounted = GSNativeHooks.make(&"GSSimFxLightBudget", "effec
 ## Takes a slot for [param seconds]; false when the cap is full, and the caller draws without a light.
 # native-twin: GSSimFxLightBudget.try_take
 static func try_take(seconds: float) -> bool:
-	if native == null:
-		return false
-	var cap := config.effective_max_lights()
-	if native.call(&"try_take", seconds, cap):  # perf-lint: allow dynamic_call the budget is native
-		return true
-	var refused: int = native.get(&"refused")
-	if refused == 1 or refused % 100 == 0:
-		GSLog.debug(CHANNEL, "light cap reached", {"cap": cap, "refused": refused})
-	return false
+	return native != null and native.try_take(seconds, config.effective_max_lights(), GSLog.debug)
 
 
 ## Lights holding a slot now.

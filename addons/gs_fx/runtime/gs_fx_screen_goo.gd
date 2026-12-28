@@ -92,16 +92,16 @@ func clear() -> void:
 
 
 ## Total amount now, 0 to [member max_amount].
+# native-twin: GSSimFxGoo.get_amount
 func amount() -> float:
-	return _native.get(&"amount") if _native != null else 0.0
+	return _native.get_amount() if _native != null else 0.0
 
 
 # native-twin: GSSimFxGoo.advance
 func advance(delta: float) -> void:
-	var said: int = _native.call(&"advance", _rect, _material, delta, max_amount, status_fade_in) if _native != null else 0  # perf-lint: allow dynamic_call optional native class, one call a frame while goo shows
-	if said & 1:
-		active_changed.emit(_native.get(&"active"))
-	if said & 2 == 0:
+	if _native != null:
+		_native.advance(self, _rect, _material, delta, max_amount, status_fade_in)
+	else:
 		set_process(false)
 
 
