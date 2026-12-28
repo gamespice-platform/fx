@@ -125,6 +125,7 @@ uniform float roof_size = 0.0;
 
 varying float a;
 varying float above_roof;
+varying float shape_seed;
 
 float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
@@ -173,7 +174,17 @@ void vertex() {
 		vec3 side = normalize(cross(dir, c / d));
 		offset = side * VERTEX.x * width + dir * VERTEX.y * min(streak, d * 0.12);
 	} else {
-		offset = vec3(VERTEX.xy * flake_size, 0.0);
+		// Most flakes small and a few clumps, each turning as it falls. A flake is never under a
+		// pixel and a half wide, or it would flicker; one widened that way is dimmed to match.
+		float d = max(length(c), 0.001);
+		float px = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+		float real = flake_size * mix(0.55, 1.8, h(id + 5.0) * h(id + 6.0));
+		float width = max(real, px * 1.5);
+		a *= clamp(real / width, 0.45, 1.0) * smoothstep(0.25, 1.2, d);
+		float spin = clock * (h(id + 7.0) - 0.5) * 4.0 + id;
+		vec2 p = VERTEX.xy * vec2(1.0, mix(0.45, 1.0, abs(sin(spin * 0.7))));
+		offset = vec3(mat2(vec2(cos(spin), sin(spin)), vec2(-sin(spin), cos(spin))) * p * width, 0.0);
+		shape_seed = h(id + 8.0) * 6.28318;
 	}
 	c += offset;
 	above_roof = w.y + (INV_VIEW_MATRIX * vec4(offset, 0.0)).y - roof;
@@ -188,7 +199,11 @@ void fragment() {
 	if (streak > 0.0) {
 		m = (1.0 - abs(UV.x * 2.0 - 1.0)) * sin(UV.y * 3.14159);
 	} else {
-		m = 1.0 - smoothstep(0.25, 0.5, length(UV - 0.5));
+		// A ragged six-armed crystal, not a ball.
+		vec2 p = UV - 0.5;
+		float turn = atan(p.y, p.x);
+		float edge = 0.5 * (0.6 + 0.28 * abs(cos(turn * 3.0)) + 0.12 * sin(turn * 5.0 + shape_seed));
+		m = 1.0 - smoothstep(edge * 0.45, edge, length(p));
 	}
 	ALBEDO = tint.rgb;
 	ALPHA = a * m;
@@ -236,7 +251,7 @@ func setup(def: GSFxWeatherDef) -> void:
 	if _mmi == null:
 		_build()
 	var rain := def.kind == GSFxWeatherDef.RAIN
-	_box = Vector3(24, 20, 24) if rain else Vector3(28, 18, 28)
+	_box = Vector3(24, 20, 24) if rain else Vector3(22, 16, 22)
 	var fall := Vector3(0, -14.0 if rain else -1.6, 0) + def.wind
 	# Rain is faint: a document's colour is the drop's colour, not how much of the view it takes.
 	var tint := def.colour
@@ -247,7 +262,7 @@ func setup(def: GSFxWeatherDef) -> void:
 	_material.set_shader_parameter("fall", fall)
 	# The rain sizes are upper bounds: the shader holds a streak to about a pixel wide and
 	# shortens one close to the camera.
-	_material.set_shader_parameter("flake_size", 0.012 if rain else 0.11)
+	_material.set_shader_parameter("flake_size", 0.012 if rain else 0.032)
 	_material.set_shader_parameter("streak", 0.7 if rain else 0.0)
 	_material.set_shader_parameter("sway", 0.0 if rain else 0.3)
 	_mmi.custom_aabb = AABB(-_box * 0.5 - Vector3.ONE, _box + Vector3.ONE * 2.0)
