@@ -127,7 +127,7 @@ func _test_beam_and_thruster() -> void:
 	held.set_ends(Vector3.ZERO, Vector3(0.0, 0.0, 10.0))
 	_check(held.visible, "a held beam shows between two points")
 	_check(held.global_position.is_equal_approx(Vector3(0.0, 0.0, 5.0)), "centred between them")
-	_check(is_equal_approx(held._mesh.scale.y, 10.0), "and as long as they are apart")
+	_check(is_equal_approx(held._tube.scale.y, 10.0), "and as long as they are apart")
 	held.set_ends(Vector3.ONE, Vector3.ONE)
 	_check(not held.visible, "a zero-length beam hides")
 

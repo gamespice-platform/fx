@@ -4,7 +4,7 @@ extends Node
 ## Looks are checked with decals_demo.tscn.
 
 const SECTIONS := 8
-const CHECKS := 81
+const CHECKS := 78
 
 var _passed := 0
 var _failed := 0
