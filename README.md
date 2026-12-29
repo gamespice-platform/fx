@@ -4,6 +4,16 @@ Visual effects for Godot 4 games: muzzle flashes, decals and blood, camera shake
 
 > gs-fx is a [GameSpice](https://gamespice.net) addon, MIT licensed and built with Claude Code. The `*_selftest` scenes in `examples/` run headless. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, so this one is exercised in real matches and not only in tests.
 
+## Screenshots
+
+From the example scenes in `examples/`.
+
+| Fire, lightning, lava and acid | Screen stun (flashbang) |
+| --- | --- |
+| ![Fire, lightning arcs, lava and acid pools](docs/img/effects.webp) | ![Blurred, washed-out view after a flashbang](docs/img/screen-stun.webp) |
+| **Wall decals** | **Break effects: glass, wood, metal, stone, plastic** |
+| ![Splat and graffiti decals on a wall and floor](docs/img/decals.webp) | ![Bursts of shards, splinters, sparks and chunks](docs/img/break.webp) |
+
 ## Install / Getting started
 
 1. Copy `addons/gs_fx/` and GameSpice Core's `addons/gs_core/` into your project.
@@ -24,6 +34,9 @@ cp -r fx/addons/gs_fx your-project/addons/   # then enable the plugin (copy gs_c
 | Camera shake and screen flashes | Works |
 | Weather: snow and rain, with quality and density settings | Works |
 | Beacons | Works |
+| Fire (`GSFxFire`), lightning arcs (`GSFxArcs`), sparks (`GSFxSparks`) | Works |
+| Lava and acid pools (`GSFxSurface`) | Works |
+| Screen effects: flashbang stun, goo and tunnel vision (`GSFxScreenStun`, `GSFxScreenGoo`, `GSFxScreenTunnel`) | Works; goo needs GameSpice Sim |
 
 ## The one rule
 
@@ -173,7 +186,7 @@ Only `kind` (`snow` or `rain`) is required. `volumes` are world-space boxes give
 
 ## Examples
 
-Open these scenes from `examples/`: `weather_demo`, `decals_demo`, `muzzle_demo`, `break_demo`, `goo_demo`, `surface_demo`. The `*_selftest` scenes run headless. `tools/screenshot.sh shots/m.png muzzle` (or `break`) takes a screenshot.
+Open these scenes from `examples/`: `weather_demo`, `decals_demo`, `muzzle_demo`, `break_demo`, `goo_demo`, `surface_demo`, `effects_demo`. The `*_selftest` scenes run headless. `tools/screenshot.sh shots/m.png muzzle` (or `break`) takes a screenshot.
 
 ## Used by
 
