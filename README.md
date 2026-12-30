@@ -10,9 +10,9 @@ From the example scenes in `examples/`.
 
 | Fire, lightning, lava and acid | Screen stun (flashbang) |
 | --- | --- |
-| ![Fire, lightning arcs, lava and acid pools](docs/img/effects.webp) | ![Blurred, washed-out view after a flashbang](docs/img/screen-stun.webp) |
+| ![Fire, lightning arcs, lava and acid pools](https://raw.githubusercontent.com/gamespice-platform/fx/main/docs/img/effects.webp) | ![Blurred, washed-out view after a flashbang](https://raw.githubusercontent.com/gamespice-platform/fx/main/docs/img/screen-stun.webp) |
 | **Wall decals** | **Break effects: glass, wood, metal, stone, plastic** |
-| ![Splat and graffiti decals on a wall and floor](docs/img/decals.webp) | ![Bursts of shards, splinters, sparks and chunks](docs/img/break.webp) |
+| ![Splat and graffiti decals on a wall and floor](https://raw.githubusercontent.com/gamespice-platform/fx/main/docs/img/decals.webp) | ![Bursts of shards, splinters, sparks and chunks](https://raw.githubusercontent.com/gamespice-platform/fx/main/docs/img/break.webp) |
 
 ## Install / Getting started
 
