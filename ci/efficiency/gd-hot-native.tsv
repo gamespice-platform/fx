@@ -90,13 +90,11 @@ addons/gs_fx/runtime/gs_fx_graphics.gd::_track::hot_gdscript	7
 addons/gs_fx/runtime/gs_fx_graphics.gd::_vp::hot_gdscript	3
 addons/gs_fx/runtime/gs_fx_graphics.gd::apply::hot_gdscript	20
 addons/gs_fx/runtime/gs_fx_graphics.gd::apply_mip_bias::hot_gdscript	2
-addons/gs_fx/runtime/gs_fx_graphics.gd::dynamic_target::hot_gdscript	8
 addons/gs_fx/runtime/gs_fx_graphics.gd::follow::hot_gdscript	6
 addons/gs_fx/runtime/gs_fx_graphics.gd::is_prop::hot_gdscript	11
 addons/gs_fx/runtime/gs_fx_graphics.gd::prop_distance::hot_gdscript	4
 addons/gs_fx/runtime/gs_fx_graphics.gd::read_store::hot_gdscript	5
 addons/gs_fx/runtime/gs_fx_graphics.gd::set_value::hot_gdscript	2
-addons/gs_fx/runtime/gs_fx_graphics.gd::step_dynamic::hot_gdscript	17
 addons/gs_fx/runtime/gs_fx_graphics.gd::supports_mip_bias::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_graphics.gd::supports_ssao::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_graphics.gd::supports_ssr::hot_gdscript	1

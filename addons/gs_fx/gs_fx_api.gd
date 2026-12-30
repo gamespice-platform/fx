@@ -34,5 +34,6 @@ extends RefCounted
 # GSFxWeather.roof_rays_per_tick is now roof_budget_usec.
 # 26: GSFxTextureTiers.base_tiers, base_of() and busy(); tier textures load off the main thread.
 # 27: GSFxTextureTiers.derived(): a runtime copy of a tiered texture follows the tier too.
-const LEVEL := 27
+# 28: GSFxGraphics.step_dynamic() and dynamic_target() are GameSpice Sim's (GSSimFxGraphics.step_dynamic, API 399).
+const LEVEL := 28
 const OLDEST := 1

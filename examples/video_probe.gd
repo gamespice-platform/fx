@@ -95,14 +95,14 @@ func _run() -> void:
 	_put(&"dynamic_resolution", true)
 	_put(&"target_fps", 120)
 	for i in 6:
-		g.step_dynamic(30.0)
+		g._frame.step_dynamic(g, 30.0)
 	var low := get_viewport().scaling_3d_scale
 	_check(low < 0.999 and low >= GSFxGraphics.DYN_FLOOR - 0.001, "dynamic resolution lowers the scale on a slow frame rate (%.2f)" % low)
 	for i in 30:
-		g.step_dynamic(30.0)
+		g._frame.step_dynamic(g, 30.0)
 	_check(g.dyn_prop_share < 1.0, "dynamic resolution at its floor shortens the prop distance")
 	for i in 60:
-		g.step_dynamic(1000.0)
+		g._frame.step_dynamic(g, 1000.0)
 	_check(is_equal_approx(get_viewport().scaling_3d_scale, 1.0) and is_equal_approx(g.dyn_prop_share, 1.0), "a fast frame rate gives both back")
 	_put(&"dynamic_resolution", false)
 	_check(is_equal_approx(_sun.directional_shadow_max_distance, 40.0) and is_equal_approx(_cam.far, 200.0) and is_zero_approx(_prop.visibility_range_end),

@@ -45,7 +45,6 @@ const DETAIL_NAME := "(?i)(grass|foliage|plant|flower|bush|detail|clutter|weed|f
 const NO_CULL_GROUP := &"gs_no_cull"
 const DETAIL_GROUP := &"gs_detail"
 const META := &"gs_fx_graphics_orig"
-const DYN_STEP := 0.05
 const DYN_FLOOR := 0.5
 const BRIGHTNESS_SHADER := """shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
@@ -90,7 +89,7 @@ var _shadow_saved := {}
 # describe()'s dictionary, refilled in place (apply runs from _process under dynamic resolution).
 var _state := {}
 var _camera: Camera3D
-## The frame, in GameSpice Sim: a new camera, and [method step_dynamic] twice a second while dynamic resolution is on.
+## The frame, in GameSpice Sim: a new camera, and a dynamic resolution step twice a second while that is on.
 var _frame: RefCounted = GSNativeHooks.make(&"GSSimFxGraphics", "a new camera keeps its own quality")
 var _brightness_layer: CanvasLayer
 var _regex := RegEx.create_from_string(DETAIL_NAME)
@@ -388,41 +387,6 @@ func _apply_camera(vp: Viewport) -> void:
 	if vp.world_3d != null and vp.world_3d.environment != null:
 		_capture_env(vp.world_3d.environment)
 		_apply_env(vp.world_3d.environment)
-
-
-## The frame rate dynamic resolution aims at: the setting, never above the frame cap or, with V-Sync, the screen.
-func dynamic_target() -> float:
-	var t := float(values[&"target_fps"])
-	if Engine.max_fps > 0:
-		t = minf(t, Engine.max_fps)
-	if DisplayServer.get_name() != "headless" and DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED:
-		var hz := DisplayServer.screen_get_refresh_rate()
-		if hz > 0.0:
-			t = minf(t, hz)
-	return maxf(t, 1.0)
-
-
-## One dynamic resolution step for a measured [param fps]: under 92% of the target lowers the 3D resolution
-## (and, once at the floor, the prop distance); over 110% gives the prop distance back, then the resolution,
-## never above the render scale.
-func step_dynamic(fps: float) -> void:
-	var top := clampf(float(values[&"render_scale"]), DYN_FLOOR, 2.0)
-	var target := dynamic_target()
-	if fps < target * 0.92:
-		if dyn_scale * top > DYN_FLOOR + 0.001:
-			dyn_scale = maxf(DYN_FLOOR / top, dyn_scale - DYN_STEP)
-		elif dyn_prop_share > 0.4:
-			dyn_prop_share = maxf(0.4, dyn_prop_share - 0.1)
-			apply()
-	elif fps > target * 1.1:
-		if dyn_prop_share < 1.0:
-			dyn_prop_share = minf(1.0, dyn_prop_share + 0.1)
-			apply()
-		elif dyn_scale < 1.0:
-			dyn_scale = minf(1.0, dyn_scale + DYN_STEP)
-	var vp := _vp()
-	if vp != null:
-		vp.scaling_3d_scale = top * dyn_scale
 
 
 func _apply_brightness() -> void:
