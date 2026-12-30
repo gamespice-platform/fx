@@ -45,8 +45,6 @@ const DETAIL_NAME := "(?i)(grass|foliage|plant|flower|bush|detail|clutter|weed|f
 const NO_CULL_GROUP := &"gs_no_cull"
 const DETAIL_GROUP := &"gs_detail"
 const META := &"gs_fx_graphics_orig"
-## Dynamic resolution: how often it looks, the step, the floor.
-const DYN_PERIOD := 0.5
 const DYN_STEP := 0.05
 const DYN_FLOOR := 0.5
 const BRIGHTNESS_SHADER := """shader_type canvas_item;
@@ -92,7 +90,8 @@ var _shadow_saved := {}
 # describe()'s dictionary, refilled in place (apply runs from _process under dynamic resolution).
 var _state := {}
 var _camera: Camera3D
-var _dyn_clock := 0.0
+## The frame, in GameSpice Sim: a new camera, and [method step_dynamic] twice a second while dynamic resolution is on.
+var _frame: RefCounted = GSNativeHooks.make(&"GSSimFxGraphics", "a new camera keeps its own quality")
 var _brightness_layer: CanvasLayer
 var _regex := RegEx.create_from_string(DETAIL_NAME)
 
@@ -366,17 +365,10 @@ func _apply_env(env: Environment) -> void:
 		env.ssr_enabled = rq == 3 or (rq == 2 and bool(o.get("ssr", false)))
 
 
+# native-twin: GSSimFxGraphics.frame
 func _process(delta: float) -> void:
-	var vp := _vp()
-	if vp == null:
-		return
-	if vp.get_camera_3d() != _camera:
-		_apply_camera(vp)
-	if bool(values[&"dynamic_resolution"]):
-		_dyn_clock += delta
-		if _dyn_clock >= DYN_PERIOD:
-			_dyn_clock = 0.0
-			step_dynamic(Engine.get_frames_per_second())
+	if _frame != null:
+		_frame.frame(self, delta)
 
 
 func _apply_camera(vp: Viewport) -> void:

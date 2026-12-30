@@ -84,9 +84,7 @@ addons/gs_fx/runtime/gs_fx_graphics.gd::_capture::hot_gdscript	20
 addons/gs_fx/runtime/gs_fx_graphics.gd::_capture_env::hot_gdscript	2
 addons/gs_fx/runtime/gs_fx_graphics.gd::_flush::hot_gdscript	6
 addons/gs_fx/runtime/gs_fx_graphics.gd::_particle_ratio::hot_gdscript	1
-addons/gs_fx/runtime/gs_fx_graphics.gd::_process::hot_gdscript	10
 addons/gs_fx/runtime/gs_fx_graphics.gd::_queue::hot_gdscript	3
-addons/gs_fx/runtime/gs_fx_graphics.gd::_scan::hot_gdscript	4
 addons/gs_fx/runtime/gs_fx_graphics.gd::_sweep::hot_gdscript	6
 addons/gs_fx/runtime/gs_fx_graphics.gd::_track::hot_gdscript	7
 addons/gs_fx/runtime/gs_fx_graphics.gd::_vp::hot_gdscript	3
@@ -103,7 +101,6 @@ addons/gs_fx/runtime/gs_fx_graphics.gd::supports_mip_bias::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_graphics.gd::supports_ssao::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_graphics.gd::supports_ssr::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_graphics.gd::texture_bias::hot_gdscript	2
-addons/gs_fx/runtime/gs_fx_light_budget.gd::try_take::hot_gdscript	9
 addons/gs_fx/runtime/gs_fx_manager.gd::spawn_2d::hot_gdscript	4
 addons/gs_fx/runtime/gs_fx_manager.gd::warm::hot_gdscript	6
 addons/gs_fx/runtime/gs_fx_noise.gd::texture::hot_gdscript	32
@@ -115,7 +112,6 @@ addons/gs_fx/runtime/gs_fx_render_quality.gd::apply_config::hot_gdscript	2
 addons/gs_fx/runtime/gs_fx_render_quality.gd::apply_settings::hot_gdscript	7
 addons/gs_fx/runtime/gs_fx_render_quality.gd::follow::hot_gdscript	9
 addons/gs_fx/runtime/gs_fx_screen_goo.gd::_process::hot_gdscript	1
-addons/gs_fx/runtime/gs_fx_screen_goo.gd::amount::hot_gdscript	1
 addons/gs_fx/runtime/gs_fx_screen_stun.gd::stun::hot_gdscript	12
 addons/gs_fx/runtime/gs_fx_screen_tunnel.gd::set_rush::hot_gdscript	10
 addons/gs_fx/runtime/gs_fx_soft_sprite.gd::material::hot_gdscript	14
