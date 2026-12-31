@@ -18,21 +18,7 @@ var _out := false
 
 ## A burning patch of [param radius] metres; [param height] is slightly taller than a standing survivor by default.
 static func area(radius: float, height: float = 2.1) -> GSFxFire:
-	var fire := GSFxFire.new()
-	var rng := _rng(radius)
-	var count := maxi(8, int(clampf(radius * radius * 12.0, 24.0, 320.0) * density))
-	var at: Array[Vector3] = []  # perf-lint: allow all built once per effect
-	var size: Array[Vector2] = []  # perf-lint: allow all built once per effect
-	for i in count:
-		var angle := rng.randf() * TAU
-		var far := sqrt(rng.randf()) * radius
-		at.append(Vector3(cos(angle) * far, 0.0, sin(angle) * far))
-		var tall := height * rng.randf_range(0.6, 1.0) * lerpf(1.1, 0.7, far / maxf(radius, 0.01))
-		size.append(Vector2(tall * rng.randf_range(0.55, 0.8), tall))
-	fire._flames(at, size, AABB(Vector3(-radius - 1.0, -0.5, -radius - 1.0), Vector3(radius * 2.0 + 2.0, height + 2.0, radius * 2.0 + 2.0)))
-	fire._ambient(Vector3(radius * 0.8, 0.1, radius * 0.8), height, clampf(radius / 3.0, 0.5, 2.5))
-	fire._lamp(Vector3(0.0, height * 0.6, 0.0), radius + 4.0)
-	return fire
+	return GSSimFxBody.area(radius, height) as GSFxFire
 
 
 ## A wall of fire from [param from] to [param to] (the node sits at [param from]; give both in the parent's space).

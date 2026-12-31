@@ -10,79 +10,15 @@ var _emitters: Array[CPUParticles3D] = []
 
 
 static func acid(radius: float) -> GSFxSurface:
-	var pool := GSFxSurface.new()
-	pool._disc(&"acid", ACID, radius)
-	pool._rise(radius, int(radius * radius * 3.0), 0.8, 0.1, Color(0.6, 1.0, 0.25, 0.8), true, 0.35)
-	pool._rise(radius, int(radius * 6.0), 2.4, 0.9, Color(0.32, 0.45, 0.14, 0.3), false, 0.5)
-	return pool
+	return GSSimFxBody.surface(radius, false) as GSFxSurface
 
 
 static func lava(radius: float) -> GSFxSurface:
-	var pool := GSFxSurface.new()
-	pool._disc(&"lava", LAVA, radius)
-	pool._rise(radius, int(radius * radius * 1.5), 1.6, 0.07, Color(1.0, 0.55, 0.12, 1.0), true, 1.4)
-	pool._rise(radius, int(radius * 4.0), 2.8, 1.3, Color(0.08, 0.05, 0.04, 0.25), false, 0.7)
-	return pool
+	return GSSimFxBody.surface(radius, true) as GSFxSurface
 
 
 func drain(seconds: float = 1.0) -> void:
-	if not is_inside_tree():
-		queue_free()
-		return
-	for emitter in _emitters:
-		emitter.emitting = false
-	var tween := create_tween()
-	tween.tween_property(_material, "shader_parameter/fade", 0.0, seconds)
-	tween.tween_interval(2.0)
-	tween.tween_callback(queue_free)
-
-
-func _disc(id: StringName, code: String, radius: float) -> void:
-	var shader: Shader = _shaders.get(id)
-	if shader == null:
-		shader = Shader.new()
-		shader.code = code
-		_shaders[id] = shader
-	_material = ShaderMaterial.new()
-	_material.shader = shader
-	_material.set_shader_parameter(&"noise", GSFxNoise.texture())
-	_material.set_shader_parameter(&"radius", radius)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * radius * 2.0
-	plane.material = _material
-	var node := MeshInstance3D.new()
-	node.mesh = plane
-	node.position.y = 0.03
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-
-
-func _rise(radius: float, amount: int, life: float, size: float, colour: Color, additive: bool, speed: float) -> void:
-	var p := CPUParticles3D.new()
-	p.amount = clampi(int(amount * GSFxFire.density), 2, 160)
-	p.lifetime = life
-	p.preprocess = life
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(radius * 0.7, 0.02, radius * 0.7)
-	p.direction = Vector3.UP
-	p.spread = 25.0
-	p.gravity = Vector3.ZERO
-	p.initial_velocity_min = speed * 0.3
-	p.initial_velocity_max = speed
-	p.scale_amount_min = 0.4
-	p.scale_amount_max = 1.4
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 0))
-	ramp.add_point(0.25, Color(1, 1, 1, 1))
-	ramp.set_color(ramp.get_point_count() - 1, Color(1, 1, 1, 0))
-	p.color_ramp = ramp
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size
-	quad.material = GSFxSoftSprite.material(colour, additive)
-	p.mesh = quad
-	p.position.y = 0.1
-	add_child(p)
-	_emitters.append(p)
+	GSSimFxBody.drain(self, seconds)
 
 
 const ACID := """
