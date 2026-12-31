@@ -214,31 +214,6 @@ func _apply_shadow_atlas(vp: Viewport) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(level[2])
 
 
-func _queue(n: Node) -> void:
-	if _pending.is_empty():
-		_flush.call_deferred()  # perf-lint: allow dynamic_call once a frame, for the first node queued
-	_pending.append(weakref(n))
-
-
-func _flush() -> void:
-	var batch := _pending
-	_pending = []
-	for w in batch:
-		var n: Object = w.get_ref()
-		if n != null and is_instance_valid(n) and n.is_inside_tree():
-			_track(n)
-
-
-func _track(n: Node) -> void:
-	if n.has_meta(META):
-		return
-	n.set_meta(META, _capture(n))
-	if _tracked.size() >= _sweep_at:
-		_sweep()
-	_tracked.append(weakref(n))
-	_apply_node(n)
-
-
 ## Drops the weak refs of freed nodes. Apply alone pruned them, and it runs on a setting change, so a
 ## shooter's tracers and decals (each a tracked mesh, each freed) left one WeakRef apiece, forever.
 func _sweep() -> void:
@@ -314,37 +289,6 @@ func _particle_ratio() -> float:
 	return PARTICLE_RATIO[clampi(int(values[&"particle_quality"]), 0, 3)]
 
 
-func _apply_node(n: Object) -> void:
-	var o: Dictionary = n.get_meta(META, {})
-	if n is Light3D:
-		n.shadow_enabled = bool(o.get("shadow", true)) and int(values[&"shadow_quality"]) > 0
-		if n is DirectionalLight3D:
-			var own := float(o.get("max_distance", n.directional_shadow_max_distance))
-			var cap := float(values[&"shadow_distance"])
-			n.directional_shadow_max_distance = minf(own, cap) if cap > 0.0 else own
-	elif n is ReflectionProbe:
-		n.visible = bool(o.get("visible", true)) and int(values[&"reflection_quality"]) > 0
-	elif n is GPUParticles3D or n is GPUParticles2D:
-		n.amount_ratio = float(o.get("ratio", 1.0)) * _particle_ratio()
-	elif n is CPUParticles3D:
-		var want := maxi(1, roundi(int(o.get("amount", n.amount)) * _particle_ratio()))
-		if n.amount != want:
-			n.amount = want
-	elif n is MultiMeshInstance3D and bool(o.get("detail", false)) and n.multimesh != null:
-		var d := clampf(float(values[&"detail_density"]), 0.0, 1.0)
-		n.multimesh.visible_instance_count = -1 if d >= 0.999 else int(n.multimesh.instance_count * d)
-	if n is GeometryInstance3D and bool(o.get("prop", false)):
-		var own_end := float(o.get("range_end", 0.0))
-		var cap := prop_distance()
-		if cap > 0.0:
-			n.visibility_range_end = minf(own_end, cap) if own_end > 0.0 else cap
-		else:
-			n.visibility_range_end = own_end
-	if n is WorldEnvironment and n.environment != null:
-		_capture_env(n.environment)
-		_apply_env(n.environment)
-
-
 ## The prop distance in use: the setting times the LOD bias times what dynamic resolution still allows; 0 is unlimited.
 func prop_distance() -> float:
 	var d := float(values[&"prop_distance"])
@@ -362,25 +306,6 @@ func _apply_env(env: Environment) -> void:
 	var rq := int(values[&"reflection_quality"])
 	if supports_ssr():
 		env.ssr_enabled = rq == 3 or (rq == 2 and bool(o.get("ssr", false)))
-
-
-func _apply_camera(vp: Viewport) -> void:
-	var cam := vp.get_camera_3d()
-	_camera = cam
-	if cam == null:
-		return
-	if not cam.has_meta(META):
-		cam.set_meta(META, {"far": cam.far})
-	var own := float(cam.get_meta(META)["far"])
-	var cap := float(values[&"view_distance"])
-	cam.far = minf(own, cap) if cap > 0.0 else own
-	if cam.environment != null:
-		_capture_env(cam.environment)
-		_apply_env(cam.environment)
-	# A map without a WorldEnvironment node may still set the world's.
-	if vp.world_3d != null and vp.world_3d.environment != null:
-		_capture_env(vp.world_3d.environment)
-		_apply_env(vp.world_3d.environment)
 
 
 func _apply_brightness() -> void:
