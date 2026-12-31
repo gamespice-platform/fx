@@ -1,5 +1,5 @@
 class_name GSFxWeather
-extends Node3D
+extends GSSimFxWeatherNode
 
 ## Snow or rain that falls inside boxes the mapper named, and nowhere else, drawn around the
 ## camera and nothing more.
@@ -317,15 +317,6 @@ func _start_roofs(viewer: Vector3) -> void:
 
 
 # Runs only while a mask is baking: one native call, which casts the rays and, when done, fills the material.
-func _physics_process(_delta: float) -> void:
-	if _roofs == null or not is_inside_tree():
-		set_physics_process(false)
-		return
-	var space := get_world_3d().direct_space_state  # perf-lint: allow singleton_lookup once a tick
-	if _roofs.call(&"step", space, roof_budget_usec, _material):  # perf-lint: allow dynamic_call one native call a tick
-		set_physics_process(false)
-
-
 ## Tells the shader the volumes that reach into [param region]; how many.
 func _build() -> void:
 	var shader := Shader.new()

@@ -1,5 +1,5 @@
 class_name GSFxGraphics
-extends Node
+extends GSSimFxGraphicsNode
 
 ## The scene-wide video settings a viewport property cannot carry: shadows, view and prop distance, mesh LOD,
 ## particles, foliage density, ambient occlusion, glow, reflections, brightness and dynamic resolution.
@@ -362,12 +362,6 @@ func _apply_env(env: Environment) -> void:
 	var rq := int(values[&"reflection_quality"])
 	if supports_ssr():
 		env.ssr_enabled = rq == 3 or (rq == 2 and bool(o.get("ssr", false)))
-
-
-# native-twin: GSSimFxGraphics.frame
-func _process(delta: float) -> void:
-	if _frame != null:
-		_frame.frame(self, delta)
 
 
 func _apply_camera(vp: Viewport) -> void:
