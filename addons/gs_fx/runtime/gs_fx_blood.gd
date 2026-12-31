@@ -70,17 +70,7 @@ func splat_burst(origin: Vector3, direction: Vector3, count: int = 4, spread: fl
 
 ## A server's word that blood landed at [param point] facing [param normal]: only near the camera, at most [constant SPLATS_PER_SECOND] a second.
 func splat_at(point: Vector3, normal: Vector3, within: float = 60.0) -> Node3D:
-	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if camera == null or camera.global_position.distance_to(point) > within:
-		return null
-	var now := Time.get_ticks_msec()
-	if now - _window_start >= 1000:
-		_window_start = now
-		_window_count = 0
-	if _window_count >= SPLATS_PER_SECOND:
-		return null
-	_window_count += 1
-	return decals.splatter(point, normal)
+	return GSSimFxBloodPool.remote_splat(self, point, normal, within)
 
 
 func advance(delta: float) -> void:
