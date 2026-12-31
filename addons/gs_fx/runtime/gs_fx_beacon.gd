@@ -111,53 +111,7 @@ func _ready() -> void:
 ## Builds the meshes and the voice from the current settings. Called on entering the tree;
 ## call it again after changing [member colour]; for a size use [method resize], which does not rebuild.
 func build() -> void:
-	for child in [_ring, _ripple, _column, _voice]:
-		if child != null:
-			(child as Node).queue_free()
-
-	var inner := ring_radius * 0.775
-	_ring_material = _material(0.95, false)
-	_ring = _torus(inner, ring_radius, _ring_material)
-	_ring.name = "Ring"
-	add_child(_ring)
-
-	_ripple_material = _material(0.8, false)
-	_ripple = _torus(ring_radius * 0.825, ring_radius * 0.95, _ripple_material)
-	_ripple.name = "Ripple"
-	add_child(_ripple)
-
-	_column_material = _material(0.5, true)
-	_column = MeshInstance3D.new()
-	_column.name = "Column"
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.09
-	cylinder.bottom_radius = 0.09
-	cylinder.height = maxf(column_height, 0.01)
-	cylinder.radial_segments = 8
-	cylinder.rings = 1
-	_column.mesh = cylinder
-	_column.material_override = _column_material
-	_column.position = Vector3(0.0, column_height * 0.5 + column_base, 0.0)
-	_column.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_column.visible = not local_view and column_height > 0.0
-	add_child(_column)
-
-	_voice = null
-	if ping_enabled:
-		_voice = AudioStreamPlayer3D.new()
-		_voice.name = "Ping"
-		_voice.stream = ping_stream if ping_stream != null else synth_ping()
-		_voice.unit_size = 20.0
-		_voice.max_distance = ping_range
-		_voice.volume_db = ping_volume_db
-		_voice.bus = ping_bus
-		_voice.position = Vector3(0.0, 1.0, 0.0)
-		add_child(_voice)
-
-	if _phase < 0.0:
-		_phase = period
-
-	_built = true
+	GSSimFxBeacon.build_marker(self)
 
 
 ## Moves the time on by [param delta], redraws, and pings when a new ripple starts. Returns
@@ -198,56 +152,12 @@ func column_shown() -> bool:
 	return _column != null and _column.visible
 
 
-func _torus(inner: float, outer: float, material: StandardMaterial3D) -> MeshInstance3D:
-	var torus := TorusMesh.new()
-	torus.inner_radius = inner
-	torus.outer_radius = outer
-	torus.rings = 48
-	torus.ring_segments = 8
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = torus
-	mesh.material_override = material
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Flattened to a band. A torus's tube is round, and a round tube at a player's feet reads
-	# as a lifebuoy rather than a mark.
-	mesh.scale = Vector3(1.0, 0.25, 1.0)
-	mesh.position = Vector3(0.0, 0.06, 0.0)
-	return mesh
-
-
-func _material(alpha: float, through_walls: bool) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.albedo_color = Color(colour.r, colour.g, colour.b, alpha)
-	material.no_depth_test = through_walls
-	return material
-
-
 ## A short falling sine, as sixteen-bit PCM.
 ##
 ## Falling rather than flat, and an octave under the tone a hit marker would use, so it is
 ## heard as "there" rather than as "I hit something" when both happen at once.
 static func synth_ping() -> AudioStreamWAV:
-	var frames := int(PING_SEC * PING_MIX_RATE)
-	var data := PackedByteArray()
-	var _sized := data.resize(frames * 2)
-	var angle := 0.0
-
-	for i in range(frames):
-		var t := float(i) / float(frames)
-		angle += TAU * PING_HZ * lerpf(1.0, 0.7, t) / float(PING_MIX_RATE)
-		# A few milliseconds of attack so it does not click, then a quadratic decay.
-		var envelope := minf(1.0, t * 30.0) * (1.0 - t) * (1.0 - t)
-		data.encode_s16(i * 2, int(sin(angle) * envelope * 0.6 * 32767.0))
-
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = PING_MIX_RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
+	return GSSimFxBeacon.synth_ping()
 
 
 func describe() -> Dictionary:
