@@ -1,5 +1,5 @@
 class_name GSFxScreenGoo
-extends CanvasLayer
+extends GSSimFxGooNode
 
 ## A full-screen goo, ink or oil overlay that blinds the viewer more as its amount rises.
 ## Fed by [method set_status] (a stacking status's count and time left) or [method apply] directly.
@@ -61,10 +61,6 @@ func _init() -> void:
 	_rect.visible = false
 	add_child(_rect)
 	set_process(false)
-
-
-func _process(delta: float) -> void:
-	advance(delta)
 
 
 ## One application of goo: rises over [param fade_in], holds, falls over [param fade_out] by [param seconds] after it started.
