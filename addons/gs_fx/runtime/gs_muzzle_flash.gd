@@ -1,5 +1,5 @@
 class_name GSMuzzleFlash
-extends Node3D
+extends GSSimMuzzleFlashNode
 
 ## A pooled muzzle flash from Binbun's CC0 pack. Parent it to a weapon's muzzle point (view model or world model, facing -Z) and call [method fire] per shot; it builds its instances once and never allocates after.
 
@@ -67,12 +67,6 @@ static func available() -> bool:
 	return force_available or not GSPlatform.is_headless()
 
 
-## Play one flash. Returns false when it was skipped (off, headless, size none).
-# native-twin: GSSimFxMuzzle.fire
-func fire() -> bool:
-	return _ensure_built() and _pool.call(&"fire", self, config, first_person, light, GSFxLightBudget.native, GSFxLightBudget.config.effective_max_lights())  # perf-lint: allow dynamic_call optional native class, one call a shot
-
-
 ## Instances this flash keeps: the full pool on the first-person gun, [member GSMuzzleFlashConfig.world_pool] elsewhere.
 func pool_target() -> int:
 	return POOL if first_person else clampi(config.world_pool if config != null else 1, 1, POOL)
@@ -106,11 +100,6 @@ func is_showing() -> bool:
 	return _pool != null and _pool.call(&"showing")  # perf-lint: allow dynamic_call optional native class, suites only
 
 
-## Whether the pool is complete (or can never be), so [method fire] builds nothing.
-func is_ready() -> bool:
-	return _pool == null or _pool.size() >= pool_target() or (_scene_ready and _chosen == null) or not available() or size == Size.NONE
-
-
 func _ready() -> void:
 	# Build the pool a node a frame once attached, so the first shot finds it done and no frame pays for all of it.
 	if _pool != null and available() and size != Size.NONE:
@@ -123,109 +112,6 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	stop()
-
-
-# hot-script: hook builds the pool a node a frame while a level warms, then switches itself off
-func _process(_delta: float) -> void:
-	if not _scene_ready:
-		return
-	if is_ready():
-		set_process(false)
-	elif _pool.call(&"may_build"):  # perf-lint: allow dynamic_call optional native class, while the pool is built
-		_add_one()
-
-
-## Resolves the config, size and scene once; false when this flash can never draw.
-func _prepare() -> bool:
-	if _scene_ready:
-		return _chosen != null
-	_scene_ready = true
-	if config == null:
-		config = GSMuzzleFlashConfig.new()
-	if not available() or config.quality <= 0 or size == Size.NONE:
-		return false
-	var s: int = mini(int(size), config.max_size)
-	var pick := variant if variant > 0 else (hash(get_path()) % VARIANTS) + 1
-	_chosen = _scene("%s%s%02d.tscn" % [ROOT, FOLDERS[s], pick])
-	return _chosen != null
-
-
-func _add_one() -> void:
-	var mode := 2 if config.quality == 1 else (1 if config.quality == 2 else 0)
-	var node := _chosen.instantiate() as Node3D
-	# The art is authored pointing along +X; a muzzle point faces -Z, so turn it to follow the barrel.
-	node.rotation.y = PI * 0.5
-	node.set("autoplay", false)
-	node.set("one_shot", true)
-	node.set("alpha_mode", mode)
-	# The art's proximity fade is a soft-particle fade against the depth behind the flash: it softens where the flash meets
-	# the gun, but never fades a flash by its distance from the camera, so the camera fade does that.
-	var fade := first_person and config.first_person_fade > 0.0
-	node.set("proximity_fade", fade)
-	if fade:
-		node.set("proximity_fade_distance", config.first_person_fade)
-		node.set("camera_fade_near", config.first_person_fade_near)  # perf-lint: allow dynamic_call once per pooled node
-		node.set("camera_fade_distance", config.first_person_fade)  # perf-lint: allow dynamic_call once per pooled node
-	if _aimed and config.aimed_opacity != 1.0:
-		node.set("opacity", config.aimed_opacity)  # perf-lint: allow dynamic_call once per pooled node
-	node.set("light_enable", light and config.quality >= 2 and config.light_scale > 0.0)
-	node.set("light_energy"
-, float(node.get("light_energy")) * config.light_scale)
-	if config.light_color.a > 0.0:
-		node.set("light_color", config.light_color)
-	if config.light_range > 0.0:
-		var lamp := node.get_node_or_null("Light") as Light3D
-		if lamp is OmniLight3D:
-			(lamp as OmniLight3D).omni_range = config.light_range
-	_tint(node)
-	var grow := config.first_person_scale if first_person else config.world_scale
-	if grow != 1.0:
-		# The art's particles use local coordinates, so the instance's scale sizes the whole flash.
-		node.scale = Vector3.ONE * grow
-	node.visible = false
-	add_child(node)
-	# The art runs 0.2 s; the sped copy lasts the config's lifetime, particles and light with it.
-	node.set("speed_scale", ART_SECONDS / maxf(config.lifetime, 0.01))
-	_pool.call(&"add", node)  # perf-lint: allow dynamic_call once per pooled node
-
-
-const _PRIMARY: StringName = &"primary_color"
-const _SECONDARY: StringName = &"secondary_color"
-## The flames' and the glow's emission uniforms.
-const _EMISSION: Array[StringName] = [&"emission_strength", &"emission_amount"]
-
-
-## Writes the flash's colours onto its own materials. The art's root sets them while the scene instances, before its particle
-## children exist, so they never reached the materials, which kept the colours of the .tres they share: variant 1's flames are
-## pink and teal, read as a pink star on a gun (zz_m4 judge). The controller duplicates the materials on the first write.
-func _tint(node: Node3D) -> void:
-	var core: Color = config.flash_color if config.flash_color.a > 0.0 else node.get(_PRIMARY)
-	var edge: Color = config.flash_edge_color if config.flash_edge_color.a > 0.0 else node.get(_SECONDARY)
-	node.set(_PRIMARY, core)
-	node.set(_SECONDARY, edge)
-	if config.emission_scale == 1.0:
-		return
-	for child in node.get_children():
-		var shown := child as GeometryInstance3D
-		var mat := shown.material_override as ShaderMaterial if shown != null else null
-		if mat == null:
-			continue
-		# Every flash material sets its emission uniform; one it leaves unset belongs to the other shader.
-		for key: StringName in _EMISSION:
-			var was: Variant = mat.get_shader_parameter(key)
-			if was == null:
-				continue
-			var base := float(was)
-			mat.set_shader_parameter(key, base * config.emission_scale)
-
-
-## Finishes the pool at once (a shot before the frames did); false when nothing can draw.
-func _ensure_built() -> bool:
-	if _pool == null or not _prepare():
-		return false
-	for _i in pool_target() - int(_pool.call(&"size")):  # perf-lint: allow dynamic_call optional native class, one call a shot
-		_add_one()
-	return true
 
 
 static func _scene(path: String) -> PackedScene:
