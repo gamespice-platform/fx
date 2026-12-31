@@ -34,10 +34,7 @@ static func ball(radius: float = 1.0, bolts: int = 18) -> GSFxArcs:
 
 ## Arcs over a standing body of [param height]; add it at the character's feet.
 static func shock(height: float = 1.8, radius: float = 0.4, bolts: int = 14) -> GSFxArcs:
-	var fx := GSFxArcs.new()
-	fx._bolts(bolts, true, radius * 1.1, height, 0.03)
-	fx._lamp(Vector3(0.0, height * 0.6, 0.0), 5.0)
-	return fx
+	return GSSimFxBody.shock(height, radius, bolts) as GSFxArcs
 
 
 ## One bolt from the ball at [param from] to a victim at [param to] (world space), gone in [param seconds].

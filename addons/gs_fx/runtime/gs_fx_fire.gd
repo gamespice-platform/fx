@@ -62,21 +62,7 @@ static func line(from: Vector3, to: Vector3, height: float = 2.1, width: float =
 
 ## A body on fire: flames climbing a capsule of [param height] and [param radius]. Add it at a character's feet.
 static func engulf(height: float = 1.8, radius: float = 0.38) -> GSFxFire:
-	var fire := GSFxFire.new()
-	var rng := _rng(height)
-	var count := maxi(8, int(52.0 * density))
-	var at: Array[Vector3] = []  # perf-lint: allow all built once per effect
-	var size: Array[Vector2] = []  # perf-lint: allow all built once per effect
-	for i in count:
-		var angle := rng.randf() * TAU
-		var y := (float(i) / float(count)) * height * 0.82
-		at.append(Vector3(cos(angle) * radius * 1.05, y, sin(angle) * radius * 1.05))
-		var tall := rng.randf_range(0.35, 0.7)
-		size.append(Vector2(tall * 0.55, tall))
-	fire._flames(at, size, AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3.0, height + 2.0, 3.0)))
-	fire._ambient(Vector3(radius, height * 0.4, radius), height, 0.35, Vector3.UP * height * 0.4)
-	fire._lamp(Vector3(0.0, height * 0.6, 0.0), 4.0)
-	return fire
+	return GSSimFxBody.engulf(height, radius) as GSFxFire
 
 
 ## Flame and smoke left behind a moving thing (a meteor, a thrown bottle); [param size] is the thing's radius in metres.
@@ -107,21 +93,7 @@ func burn_for(seconds: float) -> GSFxFire:
 
 ## Flames sink over [param seconds], nothing new is emitted, and the node frees itself once the smoke is gone.
 func put_out(seconds: float = 0.6) -> void:
-	if _out:
-		return
-	_out = true
-	if not is_inside_tree():
-		queue_free()
-		return
-	for emitter in _emitters:
-		emitter.emitting = false
-	var tween := create_tween().set_parallel()
-	if _material != null:
-		tween.tween_property(_material, "shader_parameter/fade", 0.0, seconds)
-	if _light != null:
-		tween.tween_property(_light, "light_energy", 0.0, seconds)
-	tween.chain().tween_interval(2.0)
-	tween.chain().tween_callback(queue_free)
+	GSSimFxBody.put_out(self, seconds)
 
 
 static func _rng(salt: float) -> RandomNumberGenerator:
