@@ -35,7 +35,6 @@ extends GSSimFxWeatherNode
 ## [/codeblock]
 
 const CHANNEL := "fx"
-const ROOF_CLASS := &"GSSimRoofMask"
 
 ## What a game's settings drive. OFF draws nothing, LOW a third of the flakes, HIGH all of them.
 enum Quality { OFF, LOW, HIGH }
@@ -308,15 +307,6 @@ func rebake_roofs() -> void:
 		_material.set_shader_parameter("roof_size", 0.0)
 
 
-func _start_roofs(viewer: Vector3) -> void:
-	if _roofs == null:
-		_roofs = ClassDB.instantiate(ROOF_CLASS)
-		_roofs.call(&"setup", roof_cell, roof_layers)  # perf-lint: allow dynamic_call once a weather
-	_roofs.call(&"start", viewer)  # perf-lint: allow dynamic_call once a bake
-	set_physics_process(true)
-
-
-# Runs only while a mask is baking: one native call, which casts the rays and, when done, fills the material.
 ## Tells the shader the volumes that reach into [param region]; how many.
 func _build() -> void:
 	var shader := Shader.new()

@@ -15,14 +15,8 @@ const FOLDERS := {
 const VARIANTS := 6
 const POOL := 3
 ## Weapon category to size. A profile's `extra: {muzzle_flash: big}` overrides it.
-const CATEGORY_SIZE := {
-	"pistol": Size.VERY_SMALL, "revolver": Size.SMALL, "smg": Size.SMALL, "pdw": Size.SMALL,
-	"rifle": Size.MEDIUM, "ar": Size.MEDIUM, "carbine": Size.SMALL, "lmg": Size.MEDIUM,
-	"shotgun": Size.BIG, "sniper": Size.BIG, "dmr": Size.MEDIUM, "magnum": Size.MEDIUM,
-}
 ## How long the art's own animation runs; the flash is sped up to fit [member GSMuzzleFlashConfig.lifetime].
 const ART_SECONDS := 0.2
-const NAMES := {"none": Size.NONE, "very_small": Size.VERY_SMALL, "small": Size.SMALL, "medium": Size.MEDIUM, "big": Size.BIG}
 
 ## Shown at the muzzle of the first-person view model: fades near the camera.
 @export var first_person: bool = false
@@ -54,12 +48,7 @@ var _chosen: PackedScene = null
 
 ## The flash size for a weapon: `extra.muzzle_flash` (a size name or "none"), else the category, else small. [param suppressed] gives none.
 static func size_for(category: String, extra: Dictionary = {}, suppressed: bool = false) -> Size:
-	if suppressed:
-		return Size.NONE
-	var named := str(extra.get("muzzle_flash", "")).to_lower()
-	if NAMES.has(named):
-		return NAMES[named]
-	return CATEGORY_SIZE.get(category.to_lower(), Size.SMALL)
+	return GSSimFxMuzzle.size_for(category, str(extra.get("muzzle_flash", "")), suppressed) as Size
 
 
 ## Whether flashes can draw here at all: not a headless server.

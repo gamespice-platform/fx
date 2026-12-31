@@ -43,29 +43,22 @@ func _on_changed(key: StringName, _value: Variant, _why: StringName, store: Obje
 
 ## Blood on the first surface behind [param to], seen from [param from], within [param reach] metres. Null: no surface, gore off or no world.
 func splat_behind(from: Vector3, to: Vector3, reach: float = 3.0, size: float = 1.0) -> Node3D:
-	var along := to - from
-	if along.length() < 0.01:
-		return null
-	return splat_ray(to, along.normalized(), reach, size)
+	return GSSimFxBloodPool.behind(self, from, to, reach, size)
 
 
 ## Blood on the floor under [param feet]; the ray starts [param lift] above so a floor at the feet is found.
 func splat_below(feet: Vector3, reach: float = 4.0, lift: float = 0.5, size: float = 1.0) -> Node3D:
-	return splat_ray(feet + Vector3(0.0, lift, 0.0), Vector3.DOWN, reach, size)
+	return GSSimFxBloodPool.below(self, feet, reach, lift, size)
 
 
 ## Blood on the first surface along a ray from [param origin]. Null when nothing is hit.
 func splat_ray(origin: Vector3, direction: Vector3, reach: float, size: float = 1.0) -> Node3D:
-	var world := get_viewport().find_world_3d() if get_viewport() != null else null
-	if direction.length() < 0.001:
-		return null
-	return decals.splatter_ray(world, origin, direction, reach, mask, size)
+	return GSSimFxBloodPool.along(self, origin, direction, reach, size)
 
 
 ## A spray of blood from [param origin] along [param direction]: [param count] rays fanned inside a cone of [param spread] radians, each drawing a splatter where it lands (walls, floor, ceiling). It is how a severed limb or a gib paints the room the way it was thrown. Returns the splatters drawn. [param count] 0 or less draws none; the decal ring bounds the total.
 func splat_burst(origin: Vector3, direction: Vector3, count: int = 4, spread: float = 0.6, reach: float = 3.5, size: float = 1.0) -> Array[Node3D]:
-	var world := get_viewport().find_world_3d() if get_viewport() != null else null
-	return decals.splatter_burst(world, origin, direction, count, spread, reach, mask, size)
+	return GSSimFxBloodPool.spray(self, origin, direction, count, spread, reach, size)
 
 
 ## A server's word that blood landed at [param point] facing [param normal]: only near the camera, at most [constant SPLATS_PER_SECOND] a second.

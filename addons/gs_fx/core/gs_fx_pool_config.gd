@@ -30,10 +30,4 @@ func validate() -> GSResult:
 
 ## The light cap after the platform: dynamic lights are what web and mobile renderers handle worst.
 func effective_max_lights() -> int:
-	if max_lights >= 0:
-		return max_lights
-	if GSPlatform.is_web():
-		return 2
-	if GSPlatform.is_mobile():
-		return 3
-	return 8
+	return GSSimFxLightBudget.cap(self)

@@ -33,17 +33,12 @@ const SHADOW_LEVELS := {
 	2: [2048, 2048, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW],
 	4: [8192, 8192, RenderingServer.SHADOW_QUALITY_SOFT_HIGH],
 }
-## Particle quality 0..3 -> share of each emitter's particles. Never zero: smoke can be gameplay.
-const PARTICLE_RATIO := [0.25, 0.5, 0.75, 1.0]
 ## Texture quality setting value 0..4 (4 is Very High, between High and Ultra: the order is 0,1,2,4,3) -> mip bias added to the player's own (Forward+ and Mobile only: Compatibility has no mip bias).
 ## It is one bias for the whole view, guns included, so it stays small: 1.5 and 0.75 halved a held gun's detail. The video memory a
 ## low quality saves comes from capping the art (GSMapTextureTier), not from this.
 const TEXTURE_BIAS := [0.5, 0.25, 0.0, -0.25, -0.125]
 ## Names a MultiMesh of foliage or detail goes by, besides the `gs_detail` group.
 const DETAIL_NAME := "(?i)(grass|foliage|plant|flower|bush|detail|clutter|weed|fern|leaves)"
-## Nodes (and their children) in this group are never culled at the prop distance.
-const NO_CULL_GROUP := &"gs_no_cull"
-const DETAIL_GROUP := &"gs_detail"
 const META := &"gs_fx_graphics_orig"
 const DYN_FLOOR := 0.5
 const BRIGHTNESS_SHADER := """shader_type canvas_item;
@@ -214,98 +209,12 @@ func _apply_shadow_atlas(vp: Viewport) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(level[2])
 
 
-## Drops the weak refs of freed nodes. Apply alone pruned them, and it runs on a setting change, so a
-## shooter's tracers and decals (each a tracked mesh, each freed) left one WeakRef apiece, forever.
-func _sweep() -> void:
-	var live: Array = []
-	for w: WeakRef in _tracked:
-		if is_instance_valid(w.get_ref()):
-			live.append(w)
-	_tracked = live
-	_sweep_at = maxi(256, live.size() * 2)
-
-
-## What the node had before this touched it.
-func _capture(n: Node) -> Dictionary:
-	var o := {}
-	if n is Light3D:
-		o["shadow"] = n.shadow_enabled
-		if n is DirectionalLight3D:
-			o["max_distance"] = n.directional_shadow_max_distance
-	elif n is ReflectionProbe:
-		o["visible"] = n.visible
-	elif n is GPUParticles3D or n is GPUParticles2D:
-		o["ratio"] = n.amount_ratio
-	elif n is CPUParticles3D:
-		o["amount"] = n.amount
-	elif n is MultiMeshInstance3D:
-		o["detail"] = n.multimesh != null and (n.is_in_group(DETAIL_GROUP) or _regex.search(String(n.name)) != null)
-	if n is GeometryInstance3D:
-		make_anisotropic(n)
-		o["prop"] = is_prop(n)
-		o["range_end"] = n.visibility_range_end
-	if n is WorldEnvironment and n.environment != null:
-		_capture_env(n.environment)
-	return o
-
-
-static func _capture_env(env: Environment) -> void:
-	if not env.has_meta(META):
-		env.set_meta(META, {"ssao": env.ssao_enabled, "glow": env.glow_enabled, "ssr": env.ssr_enabled})
-
-
-## A small mesh not on a character, a camera (a view model) or under [constant NO_CULL_GROUP].
-func is_prop(g: GeometryInstance3D) -> bool:
-	if g.is_in_group(NO_CULL_GROUP) or g is MultiMeshInstance3D or g is GPUParticles3D or g is CPUParticles3D:
-		return false
-	var p := g.get_parent()
-	while p != null:
-		if p is CharacterBody3D or p is Camera3D or p.is_in_group(NO_CULL_GROUP):
-			return false
-		p = p.get_parent()
-	var box: AABB = g.get_aabb()
-	var s: Vector3 = g.global_transform.basis.get_scale().abs()
-	var longest := maxf(box.size.x * s.x, maxf(box.size.y * s.y, box.size.z * s.z))
-	return longest > 0.0 and longest < prop_max_size
-
-
-## Imported and default materials filter trilinear; the viewport's anisotropy only acts on the anisotropic filters.
-static func make_anisotropic(g: GeometryInstance3D) -> void:
-	var mats: Array = [g.material_override]
-	if g is MeshInstance3D and g.mesh != null:
-		for i in g.mesh.get_surface_count():
-			mats.append(g.get_surface_override_material(i))
-			mats.append(g.mesh.surface_get_material(i))
-	for m in mats:
-		if m is BaseMaterial3D and not m.has_meta(META):
-			m.set_meta(META, true)
-			if m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
-				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			elif m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
-				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
-
-
-func _particle_ratio() -> float:
-	return PARTICLE_RATIO[clampi(int(values[&"particle_quality"]), 0, 3)]
-
-
 ## The prop distance in use: the setting times the LOD bias times what dynamic resolution still allows; 0 is unlimited.
 func prop_distance() -> float:
 	var d := float(values[&"prop_distance"])
 	if d <= 0.0:
 		return 0.0
 	return d * clampf(float(values[&"lod_bias"]), 0.25, 4.0) * dyn_prop_share
-
-
-func _apply_env(env: Environment) -> void:
-	var o: Dictionary = env.get_meta(META, {})
-	var ao := int(values[&"ambient_occlusion"])
-	if supports_ssao():
-		env.ssao_enabled = ao == 2 or (ao == 1 and bool(o.get("ssao", false)))
-	env.glow_enabled = bool(values[&"glow"]) and bool(o.get("glow", false))
-	var rq := int(values[&"reflection_quality"])
-	if supports_ssr():
-		env.ssr_enabled = rq == 3 or (rq == 2 and bool(o.get("ssr", false)))
 
 
 func _apply_brightness() -> void:

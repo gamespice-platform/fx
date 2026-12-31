@@ -166,11 +166,9 @@ func warm(ids: Array, at: Transform3D) -> Array[Node]:
 ## GameSpice NPC made when they grew a second dimension: a caller holding a [Vector2] is a
 ## different caller, and widening the existing signature changes every call site in the
 ## family for the benefit of the new one.
+# native-twin: GSSimFxDesk.spawn_2d
 func spawn_2d(id: StringName, at: Vector2, rotation: float = 0.0) -> Node:
-	var t := Transform3D.IDENTITY
-	t.origin = Vector3(at.x, 0.0, at.y)
-	t.basis = Basis(Vector3.UP, rotation)
-	return spawn(id, t)
+	return _desk.call(&"spawn_2d", id, at, rotation) if _desk != null else null  # perf-lint: allow dynamic_call the spawn desk is native
 
 
 ## A decal on the entry face and one on the exit face of every wall in [param penetrations] (the entries of GameSpice Combat's `GSShot.penetrations`). Returns how many were placed; none when [member GSFxConfig.penetration_decals] is off.

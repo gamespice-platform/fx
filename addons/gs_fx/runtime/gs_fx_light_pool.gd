@@ -21,7 +21,7 @@ func prewarm(count: int = -1, frames: int = 2) -> void:
 func flash(at: Vector3, colour: Color, energy: float, light_range: float, seconds: float) -> OmniLight3D:
 	if _n == null or GSFxLightBudget.native == null:
 		return null
-	return _n.call(&"flash", self, GSFxLightBudget.native, GSFxLightBudget.config.effective_max_lights(),  # perf-lint: allow dynamic_call the pool is native
+	return _n.call(&"flash", self, GSFxLightBudget.native, GSFxLightBudget.config,  # perf-lint: allow dynamic_call the pool is native
 			at, colour, energy, light_range, seconds)
 
 
