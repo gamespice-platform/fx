@@ -57,6 +57,4 @@ func validate() -> GSResult:
 
 ## Particle count multiplier after the platform: mobile and web take [member light_scale].
 func effective_scale() -> float:
-	if not enabled:
-		return 0.0
-	return scale * (light_scale if GSPlatform.is_mobile() or GSPlatform.is_web() else 1.0)
+	return GSSimFxBreak.effective_scale(self)
