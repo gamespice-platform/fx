@@ -117,6 +117,7 @@ func build() -> void:
 ## Moves the time on by [param delta], redraws, and pings when a new ripple starts. Returns
 ## whether it pinged.
 # native-twin: GSSimFxBeacon.advance
+# hot-script: hook asked by gs-sim only where a game overrides it. Per-tick work here: WRITE IT IN RUST.
 func advance(delta: float) -> bool:
 	return _pulse != null and _pulse.call(&"advance", self, delta)  # perf-lint: allow dynamic_call one marker a script moves
 
