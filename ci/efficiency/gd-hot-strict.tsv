@@ -1,8 +1,5 @@
 # gd-native-strict
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-addons/gs_fx/art/binbun_muzzle/BinbunVFX/shared/script/vfx_controller.gd::_get_anim::unported_gdscript	1
-addons/gs_fx/art/binbun_muzzle/BinbunVFX/shared/script/vfx_controller.gd::play::unported_gdscript	16
-addons/gs_fx/core/gs_fx_break_config.gd::effective_scale::unported_gdscript	3
 addons/gs_fx/core/gs_fx_catalogue.gd::_ensure_index::unported_gdscript	6
 addons/gs_fx/core/gs_fx_catalogue.gd::find::unported_gdscript	2
 addons/gs_fx/core/gs_fx_catalogue.gd::has::unported_gdscript	2
