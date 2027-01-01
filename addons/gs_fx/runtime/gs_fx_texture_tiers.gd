@@ -40,6 +40,7 @@ static var _retry_sec: float = RETRY_FIRST_SEC
 
 
 ## The tier for a setting value (a step) or a tier name; "high" for anything else.
+# hot-script: rules runs on an event: a settings change. Per-tick work here: WRITE IT IN RUST.
 static func for_setting(value: Variant) -> String:
 	if value is int or value is float:
 		return SETTING_TIERS[clampi(int(value), 0, SETTING_TIERS.size() - 1)]
@@ -54,6 +55,7 @@ static func nearest(tier: String) -> Array[String]:
 
 ## Follows [param store] (duck-typed `get_value` and `changed`, as gs-settings) and fetches through
 ## [param client] (duck-typed `ensure`, as gs-cloud). Safe to call again, and with either null.
+# hot-script: rules runs once at load or setup: hooks the settings node. Per-tick work here: WRITE IT IN RUST.
 static func watch(store: Object, client: Object) -> void:
 	if client != null:
 		_client = client
@@ -66,6 +68,7 @@ static func watch(store: Object, client: Object) -> void:
 		_fetch()
 
 
+# hot-script: rules runs on an event: a settings change. Per-tick work here: WRITE IT IN RUST.
 static func set_quality(tier: String) -> void:
 	if tier != wanted:
 		_n.wanted = tier
