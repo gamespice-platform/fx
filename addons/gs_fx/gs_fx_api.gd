@@ -35,5 +35,6 @@ extends RefCounted
 # 26: GSFxTextureTiers.base_tiers, base_of() and busy(); tier textures load off the main thread.
 # 27: GSFxTextureTiers.derived(): a runtime copy of a tiered texture follows the tier too.
 # 28: GSFxGraphics.step_dynamic() and dynamic_target() are GameSpice Sim's (GSSimFxGraphics.step_dynamic, API 399).
-const LEVEL := 28
-const OLDEST := 1
+# 29: Gone with the move into GameSpice Sim (needs 1129): GSFxGraphics.is_prop and make_anisotropic.
+const LEVEL := 29
+const OLDEST := 29
