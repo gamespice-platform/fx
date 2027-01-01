@@ -17,6 +17,7 @@ var _out := false
 
 
 ## A burning patch of [param radius] metres; [param height] is slightly taller than a standing survivor by default.
+# hot-script: rules runs once per effect. Per-tick work here: WRITE IT IN RUST.
 static func area(radius: float, height: float = 2.1) -> GSFxFire:
 	return GSSimFxBody.area(radius, height) as GSFxFire
 
